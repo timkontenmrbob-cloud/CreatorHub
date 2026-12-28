@@ -29,3 +29,4 @@
 - Kelas Satuan: kreator memilih satu program dari `src/lib/program.ts`. Program yang tidak dibuka diatur admin, disimpan di `site_content` id `program_satuan`.
 - Jenjang program satuan: Speaking dan yang berdiri sendiri (Career Clinic, Writing, Gogo Talk) bebas. Grammar, Pronunciation, Vocabulary, Listening, Translation mulai dari level paling atas, level berikutnya terbuka setelah yang sebelumnya selesai (`syaratProgram`). Admin boleh memilih level mana pun.
 - Ikon poin (`coin`) adalah koin emas berhuruf B.
+- Dropdown program hanya berisi yang bisa diambil dan tidak dikelompokkan. Pengelompokan per bidang hanya di keterangan program.

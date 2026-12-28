@@ -22,10 +22,9 @@ export function PilihProgram({ value, onChange, tutup, selesai, onLihat, classNa
         placeholder="Pilih program"
         value={value}
         onChange={onChange}
-        options={PROGRAM.filter((p) => !tutup.includes(p.id) || p.nama === value).map((p) => {
-          const syarat = selesai && syaratProgram(p, tutup, selesai);
-          return { value: p.nama, label: p.nama, grup: p.bidang, ...(syarat && { mati: true, ket: `Setelah ${syarat}` }) };
-        })}
+        options={PROGRAM.filter(
+          (p) => p.nama === value || (!tutup.includes(p.id) && !(selesai && syaratProgram(p, tutup, selesai)))
+        ).map((p) => ({ value: p.nama, label: p.nama }))}
       />
       {onLihat && (
         <button type="button" onClick={onLihat} className="min-h-11 text-sm font-bold text-brand-ink underline underline-offset-4">
