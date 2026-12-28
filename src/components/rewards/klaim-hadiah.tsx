@@ -358,6 +358,7 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
                   {cara === "kirim" && <p className="mt-1.5 text-sm text-text-secondary">Ongkir ditanggung penerima.</p>}
                 </div>
               )}
+              {reward.rewardType === "class_program" && <p className="text-sm text-text-secondary">Tiketnya tidak bisa dipindahkan ke orang lain.</p>}
               {gagal && <Notice type="error">{gagal}</Notice>}
               <div className="flex flex-col sm:flex-row-reverse gap-2.5">
                 <Button size="lg" className="flex-1" onClick={tukar} isLoading={sibuk}>

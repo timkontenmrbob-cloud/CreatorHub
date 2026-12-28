@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Search } from "lucide-react";
 import { RewardImage } from "@/components/rewards/reward-image";
 import { AreaTeks } from "@/components/ui/area-teks";
 import { Badge } from "@/components/ui/badge";
@@ -11,10 +11,11 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
+import { Tanggal } from "@/components/ui/tanggal";
 import { PageTitle } from "@/components/ui/page-title";
 import { useAuth } from "@/lib/context/auth-context";
 import { nomorWA } from "@/lib/content";
-import { LABEL_CARA, bacaPengiriman } from "@/lib/klaim";
+import { LABEL_CARA, bacaJadwal, bacaPengiriman, kodeTiket, tanggalPanjang, tulisJadwal } from "@/lib/klaim";
 import { fetchAdminRedemptions, processAdminRedemption } from "@/lib/supabase/rewards";
 import type { Redemption, RedemptionStatus } from "@/lib/types/reward";
 import { formatPoints, formatShortDateWIB } from "@/lib/utils";
@@ -31,6 +32,13 @@ const LANJUT: Partial<Record<RedemptionStatus, { ke: "processing" | "ready" | "c
   pending: { ke: "processing", tombol: "Mulai proses" },
   processing: { ke: "ready", tombol: "Tandai siap" },
   ready: { ke: "completed", tombol: "Tandai selesai" },
+};
+
+// Kelas tidak dikemas atau dikirim, jadi langsung dari menunggu ke terjadwal.
+const LANJUT_KELAS: typeof LANJUT = {
+  pending: { ke: "ready", tombol: "Simpan jadwal" },
+  processing: { ke: "ready", tombol: "Simpan jadwal" },
+  ready: { ke: "completed", tombol: "Sudah masuk kelas" },
 };
 
 const gambar = (r: Redemption) => ({
@@ -52,6 +60,8 @@ export default function AdminRedemptionsPage() {
   const [saringan, setSaringan] = useState<RedemptionStatus>("pending");
   const [dibuka, setDibuka] = useState<Redemption | null>(null);
   const [catatan, setCatatan] = useState("");
+  const [tanggal, setTanggal] = useState("");
+  const [cari, setCari] = useState("");
   const [menolak, setMenolak] = useState(false);
   const [alasan, setAlasan] = useState("");
   const [sibuk, setSibuk] = useState(false);
@@ -73,15 +83,20 @@ export default function AdminRedemptionsPage() {
 
   const buka = (r: Redemption) => {
     setDibuka(r);
-    setCatatan(r.fulfillmentNotes || "");
+    const jadwal = r.rewardType === "class_program" ? bacaJadwal(r.fulfillmentNotes) : { tanggal: "", catatan: r.fulfillmentNotes || "" };
+    setTanggal(jadwal.tanggal);
+    setCatatan(jadwal.catatan);
     setAlasan("");
     setMenolak(false);
     setGagal(null);
   };
 
+  const kelas = dibuka?.rewardType === "class_program";
+
   const kerjakan = async (action: "processing" | "ready" | "completed" | "reject") => {
     if (!dibuka || !user) return;
     if (action === "reject" && !alasan.trim()) return setGagal("Tulis alasannya, supaya kreator tahu.");
+    if (kelas && action === "ready" && !tanggal) return setGagal("Pilih tanggal masuknya dulu.");
     setSibuk(true);
     setGagal(null);
     try {
@@ -89,7 +104,7 @@ export default function AdminRedemptionsPage() {
         redemptionId: dibuka.id,
         adminId: user.uid,
         action,
-        fulfillmentNotes: catatan.trim() || undefined,
+        fulfillmentNotes: (kelas ? tulisJadwal({ tanggal, catatan }) : catatan.trim()) || undefined,
         rejectionReason: action === "reject" ? alasan.trim() : undefined,
       });
       setPesan(
@@ -106,8 +121,14 @@ export default function AdminRedemptionsPage() {
     }
   };
 
-  const daftar = semua.filter((r) => r.status === saringan);
-  const lanjut = dibuka ? LANJUT[dibuka.status] : undefined;
+  // Kode tiket atau nama dicari di semua status, supaya tiket yang sudah dipakai juga ketahuan.
+  const kata = cari.trim().toLowerCase();
+  const daftar = semua.filter((r) =>
+    kata
+      ? (r.rewardType === "class_program" && kodeTiket(r.id).toLowerCase().includes(kata)) || r.creatorName?.toLowerCase().includes(kata)
+      : r.status === saringan
+  );
+  const lanjut = dibuka ? (kelas ? LANJUT_KELAS : LANJUT)[dibuka.status] : undefined;
   const barang = dibuka?.rewardType === "merchandise";
   const kirim = barang ? bacaPengiriman(dibuka?.shippingAddress) : null;
   const ambil = kirim?.cara === "ambil";
@@ -140,10 +161,19 @@ export default function AdminRedemptionsPage() {
         ))}
       </div>
 
+      <Input
+        aria-label="Cari kode tiket atau nama"
+        placeholder="Cari kode tiket atau nama"
+        value={cari}
+        onChange={(e) => setCari(e.target.value)}
+        leftIcon={<Search className="w-4.5 h-4.5" />}
+        autoComplete="off"
+      />
+
       {loading ? (
         <div className="sk h-80" />
       ) : daftar.length === 0 ? (
-        <EmptyState icon="package" title={saringan === "pending" ? "Tidak ada yang menunggu" : "Belum ada"} />
+        <EmptyState icon="package" title={kata ? "Tidak ketemu" : saringan === "pending" ? "Tidak ada yang menunggu" : "Belum ada"} />
       ) : (
         <Card className="px-4 sm:px-5 py-1">
           {daftar.map((r) => (
@@ -154,7 +184,9 @@ export default function AdminRedemptionsPage() {
                 <span className="block text-sm text-text-secondary truncate">{r.creatorName}</span>
               </span>
               <span className="hidden sm:inline-flex emas text-sm">{formatPoints(r.requiredPointsSnapshot)}</span>
-              <span className="sm:w-24 text-right text-sm text-text-secondary">{formatShortDateWIB(r.requestedAt)}</span>
+              <span className="sm:w-24 text-right text-sm text-text-secondary">
+                {kata ? SARINGAN.find((s) => s.id === r.status)!.label : formatShortDateWIB(r.requestedAt)}
+              </span>
             </button>
           ))}
         </Card>
@@ -165,9 +197,11 @@ export default function AdminRedemptionsPage() {
           <div className="flex flex-col gap-4">
             <dl className="border-y border-border-subtle divide-y divide-border-subtle">
               {[
+                ["Kode tiket", kelas ? kodeTiket(dibuka.id) : null],
                 ["Kreator", dibuka.creatorName],
                 ["Poin", formatPoints(dibuka.requiredPointsSnapshot)],
-                ["Penerima", dibuka.recipientName],
+                [kelas ? "Atas nama" : "Penerima", dibuka.recipientName],
+                ["Masuk kelas", !lanjut && tanggal ? tanggalPanjang(tanggal) : null],
                 ["Ukuran", kirim?.ukuran],
                 ["Cara terima", kirim && LABEL_CARA[kirim.cara]],
                 ["Alamat", kirim?.alamat],
@@ -197,7 +231,7 @@ export default function AdminRedemptionsPage() {
                 <Badge className="self-start" variant={dibuka.status === "completed" ? "success" : "error"}>
                   {SARINGAN.find((s) => s.id === dibuka.status)!.label}
                 </Badge>
-                {(dibuka.rejectionReason || dibuka.fulfillmentNotes) && <p>{dibuka.rejectionReason || dibuka.fulfillmentNotes}</p>}
+                {(dibuka.rejectionReason || catatan) && <p>{dibuka.rejectionReason || catatan}</p>}
               </>
             ) : menolak ? (
               <>
@@ -214,12 +248,18 @@ export default function AdminRedemptionsPage() {
               </>
             ) : (
               <>
-                <Input label={ambil ? "Catatan untuk kreator" : barang ? "Nomor resi" : "Kode atau info untuk kreator"} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
+                {kelas && <Tanggal label="Tanggal masuk" value={tanggal} onChange={setTanggal} />}
+                <Input label={kelas || ambil ? "Catatan untuk kreator" : barang ? "Nomor resi" : "Kode atau info untuk kreator"} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
                 {gagal && <Notice type="error">{gagal}</Notice>}
                 <div className="flex flex-col sm:flex-row-reverse gap-2.5">
                   <Button size="lg" className="flex-1" onClick={() => kerjakan(lanjut.ke)} isLoading={sibuk}>
                     {lanjut.tombol}
                   </Button>
+                  {kelas && dibuka.status === "ready" && (
+                    <Button size="lg" variant="secondary" className="flex-1" onClick={() => kerjakan("ready")} disabled={sibuk}>
+                      Ubah jadwal
+                    </Button>
+                  )}
                   <Button size="lg" variant="outline" className="flex-1" onClick={() => setMenolak(true)} disabled={sibuk}>
                     Tolak
                   </Button>

@@ -22,3 +22,4 @@
 
 - Cara terima, ukuran, dan alamat disimpan bersama di `redemptions.shipping_address`. Tulis dan baca hanya lewat `src/lib/klaim.ts`.
 - Daftar provinsi sampai kode pos ada di `public/wilayah`, satu berkas per provinsi.
+- Tiket kelas: berlaku tanpa batas waktu dan tidak bisa dipindahkan ke orang lain. Kodenya dari id penukaran, tanggal masuk di `fulfillment_notes`, lewat `src/lib/klaim.ts`.

@@ -504,6 +504,11 @@ export async function processAdminRedemption(
       p_rejection_reason: params.rejectionReason || null,
     });
 
+    // Ditolak database: jangan diteruskan ke jalur cadangan, karena jalur itu bisa melaporkan berhasil padahal belum tersimpan.
+    if (error && error.code !== "PGRST202") {
+      throw new RedemptionRejected(error.code === "P0001" ? error.message : "Belum tersimpan. Periksa internetmu, lalu coba lagi.");
+    }
+
     if (!error && data) {
       const parsed = typeof data === "string" ? JSON.parse(data) : data;
       // Synchronize local cache with updated status
@@ -526,6 +531,7 @@ export async function processAdminRedemption(
       };
     }
   } catch (rpcErr) {
+    if (rpcErr instanceof RedemptionRejected) throw rpcErr;
     console.warn("RPC admin_process_redemption failed, attempting client fallback:", rpcErr);
   }
 

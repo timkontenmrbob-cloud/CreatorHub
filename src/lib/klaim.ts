@@ -61,3 +61,28 @@ export function bacaPengiriman(teks?: string | null): Pengiriman | null {
   if (ukuran) sisa.shift();
   return { cara: awal === LABEL_CARA.ambil ? "ambil" : "kirim", ukuran, alamat: sisa.join("\n") || undefined };
 }
+
+/** Kode tiket kelas, diturunkan dari id penukaran supaya selalu sama dan tidak perlu disimpan. */
+export const kodeTiket = (idPenukaran: string) => `BOB-${idPenukaran.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+
+export interface Jadwal {
+  /** YYYY-MM-DD, atau kosong. */
+  tanggal: string;
+  catatan: string;
+}
+
+/** Tanggal masuk kelas disimpan di baris pertama `fulfillment_notes`, catatan admin di bawahnya. */
+export const tulisJadwal = (j: Jadwal) => [j.tanggal && `Masuk ${j.tanggal}`, j.catatan.trim()].filter(Boolean).join("\n");
+
+export function bacaJadwal(teks?: string | null): Jadwal {
+  const cocok = (teks ?? "").match(/^Masuk (\d{4}-\d{2}-\d{2})(?:\n|$)/);
+  return { tanggal: cocok?.[1] ?? "", catatan: (teks ?? "").slice(cocok?.[0].length ?? 0) };
+}
+
+export const tanggalPanjang = (tanggal: string) =>
+  new Date(`${tanggal}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+export function linkTiket(whatsapp: string, r: { id: string; nama: string; program: string }): string {
+  const pesan = `Halo, saya mau atur jadwal kelas dari Creator Hub.\n\nNama: ${r.nama}\nProgram: ${r.program}\nKode tiket: ${kodeTiket(r.id)}`;
+  return `https://wa.me/${nomorWA(whatsapp)}?text=${encodeURIComponent(pesan)}`;
+}

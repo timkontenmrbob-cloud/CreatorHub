@@ -6,13 +6,16 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
 import { fetchCreatorRedemptions } from "@/lib/supabase/rewards";
 import { Redemption, RedemptionStatus } from "@/lib/types/reward";
+import { TiketKelas } from "@/components/rewards/tiket-kelas";
+import { DEFAULT_CONTENT } from "@/lib/content";
+import { fetchSiteContent } from "@/lib/supabase/editor";
 import { RewardImage } from "@/components/rewards/reward-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageTitle } from "@/components/ui/page-title";
-import { LABEL_CARA, bacaPengiriman } from "@/lib/klaim";
+import { LABEL_CARA, bacaJadwal, bacaPengiriman, kodeTiket, tanggalPanjang } from "@/lib/klaim";
 import { formatPoints, formatShortDateWIB } from "@/lib/utils";
 
 const STATUS: Record<RedemptionStatus, { label: string; variant: "success" | "warning" | "error" | "neutral" }> = {
@@ -28,6 +31,14 @@ export default function MyRewardsPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
+
+  const [whatsapp, setWhatsapp] = useState(DEFAULT_CONTENT.kontak.whatsapp);
+
+  useEffect(() => {
+    fetchSiteContent()
+      .then((c) => c.kontak.whatsapp && setWhatsapp(c.kontak.whatsapp))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -53,6 +64,9 @@ export default function MyRewardsPage() {
     };
   }, [user?.uid]);
 
+  const tiket = redemptions.filter((r) => r.rewardType === "class_program" && r.status !== "completed" && r.status !== "rejected");
+  const lainnya = redemptions.filter((r) => !tiket.includes(r));
+
   return (
     <div className="stag flex flex-col gap-4 lg:gap-5">
       <PageTitle
@@ -75,55 +89,68 @@ export default function MyRewardsPage() {
           onAction={() => router.push("/creator/reward-shop")}
         />
       ) : (
-        <Card className="px-5 py-1.5">
-          {redemptions.map((red) => {
-            const kirim = red.rewardType === "merchandise" ? bacaPengiriman(red.shippingAddress) : null;
-            const ambil = kirim?.cara === "ambil";
-            return (
-            <div key={red.id} className="flex items-start sm:items-center gap-3.5 py-4 border-t border-border-subtle first:border-0">
-              <RewardImage
-                reward={{
-                  id: red.rewardId,
-                  name: red.rewardNameSnapshot,
-                  requiredPoin: red.requiredPointsSnapshot,
-                  category: "Merchandise",
-                  rewardType: red.rewardType ?? "merchandise",
-                  stock: null,
-                  description: "",
-                  isAvailable: true,
-                  image: red.rewardImage,
-                }}
-                size={56}
-              />
-              <div className="flex-1 min-w-0">
-                <b className="block leading-snug">{red.rewardNameSnapshot}</b>
-                <span className="block text-sm text-text-secondary">
-                  {formatShortDateWIB(red.requestedAt)}, {formatPoints(red.requiredPointsSnapshot)} poin
-                </span>
-                {kirim && (
-                  <span className="block text-sm text-text-secondary">
-                    {LABEL_CARA[kirim.cara]}
-                    {kirim.ukuran && `, ukuran ${kirim.ukuran}`}
-                  </span>
-                )}
-                {red.status === "rejected" ? (
-                  <span className="block text-sm">Poinmu sudah dikembalikan. {red.rejectionReason}</span>
-                ) : (
-                  red.fulfillmentNotes && (
-                    <span className="block text-sm">
-                      {ambil ? "Catatan" : red.rewardType === "merchandise" ? "Resi" : "Kode"}{" "}
-                      <b className="select-all">
-                        {red.fulfillmentNotes.replace(/^(nomor\s*resi|resi|kode\s*voucher|voucher|kode)\s*:\s*/i, "").trim()}
-                      </b>
-                    </span>
-                  )
-                )}
-              </div>
-              <Badge variant={STATUS[red.status].variant}>{ambil && red.status === "ready" ? "Siap diambil" : STATUS[red.status].label}</Badge>
-            </div>
-            );
-          })}
-        </Card>
+        <>
+          {tiket.map((red) => (
+            <TiketKelas key={red.id} red={red} nama={red.recipientName || user?.displayName || ""} whatsapp={whatsapp} />
+          ))}
+          {lainnya.length > 0 && (
+            <Card className="px-5 py-1.5">
+              {lainnya.map((red) => {
+                const kelas = red.rewardType === "class_program";
+                const { tanggal, catatan } = kelas ? bacaJadwal(red.fulfillmentNotes) : { tanggal: "", catatan: red.fulfillmentNotes ?? "" };
+                const kirim = red.rewardType === "merchandise" ? bacaPengiriman(red.shippingAddress) : null;
+                const ambil = kirim?.cara === "ambil";
+                return (
+                  <div key={red.id} className="flex items-start sm:items-center gap-3.5 py-4 border-t border-border-subtle first:border-0">
+                    <RewardImage
+                      reward={{
+                        id: red.rewardId,
+                        name: red.rewardNameSnapshot,
+                        requiredPoin: red.requiredPointsSnapshot,
+                        category: "Merchandise",
+                        rewardType: red.rewardType ?? "merchandise",
+                        stock: null,
+                        description: "",
+                        isAvailable: true,
+                        image: red.rewardImage,
+                      }}
+                      size={56}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <b className="block leading-snug">{red.rewardNameSnapshot}</b>
+                      <span className="block text-sm text-text-secondary">
+                        {formatShortDateWIB(red.requestedAt)}, {formatPoints(red.requiredPointsSnapshot)} poin
+                      </span>
+                      {kirim && (
+                        <span className="block text-sm text-text-secondary">
+                          {LABEL_CARA[kirim.cara]}
+                          {kirim.ukuran && `, ukuran ${kirim.ukuran}`}
+                        </span>
+                      )}
+                      {kelas && (
+                        <span className="block text-sm text-text-secondary">
+                          {kodeTiket(red.id)}
+                          {tanggal && `, masuk ${tanggalPanjang(tanggal)}`}
+                        </span>
+                      )}
+                      {red.status === "rejected" ? (
+                        <span className="block text-sm">Poinmu sudah dikembalikan. {red.rejectionReason}</span>
+                      ) : (
+                        catatan && (
+                          <span className="block text-sm">
+                            {ambil || kelas ? "Catatan" : red.rewardType === "merchandise" ? "Resi" : "Kode"}{" "}
+                            <b className="select-all">{catatan.replace(/^(nomor\s*resi|resi|kode\s*voucher|voucher|kode)\s*:\s*/i, "").trim()}</b>
+                          </span>
+                        )
+                      )}
+                    </div>
+                    <Badge variant={STATUS[red.status].variant}>{ambil && red.status === "ready" ? "Siap diambil" : STATUS[red.status].label}</Badge>
+                  </div>
+                );
+              })}
+            </Card>
+          )}
+        </>
       )}
     </div>
   );
