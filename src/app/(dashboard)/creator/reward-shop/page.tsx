@@ -6,9 +6,9 @@ import { useAuth } from "@/lib/context/auth-context";
 import { fetchRewardsCatalog, redeemReward } from "@/lib/supabase/rewards";
 import { fetchWalletSummary } from "@/lib/supabase/wallet";
 import { Reward } from "@/lib/types/reward";
-import { RewardImage } from "@/components/rewards/reward-image";
+import { ProductCard } from "@/components/rewards/product-card";
+import { ProductPhoto } from "@/components/rewards/product-photo";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { I3 } from "@/components/ui/i3";
 import { Input } from "@/components/ui/input";
@@ -170,18 +170,9 @@ export default function RewardShopPage() {
           {cukup.length > 0 && (
             <section className="flex flex-col gap-3">
               <h2 className="text-lg font-bold">Poinmu cukup</h2>
-              <div className="grid grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
                 {cukup.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => handleOpenDetail(r)}
-                    className="tekan min-w-0 rounded-[22px] bg-card-surface border border-border-subtle hover:border-aksen px-1.5 py-3.5 sm:p-5 flex flex-col items-center gap-2 text-center"
-                  >
-                    <RewardImage reward={r} size={64} />
-                    <b className="flex-1 text-sm leading-tight line-clamp-3">{r.name}</b>
-                    <span className="emas text-sm">{formatPoints(r.requiredPoin)}</span>
-                  </button>
+                  <ProductCard key={r.id} reward={r} onClick={() => handleOpenDetail(r)} />
                 ))}
               </div>
             </section>
@@ -190,25 +181,16 @@ export default function RewardShopPage() {
           {nanti.length > 0 && (
             <section className="flex flex-col gap-3">
               <h2 className="text-lg font-bold">Kumpulkan lagi</h2>
-              <Card className="px-4 sm:px-5 py-1 lg:grid lg:grid-cols-2 lg:gap-x-10">
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
                 {nanti.map((r) => (
-                  <button
+                  <ProductCard
                     key={r.id}
-                    type="button"
+                    reward={r}
+                    note={r.requiredPoin > availablePoints ? `Kurang ${formatPoints(r.requiredPoin - availablePoints)} poin` : undefined}
                     onClick={() => handleOpenDetail(r)}
-                    className="w-full min-w-0 flex items-center gap-3.5 py-3.5 text-left border-t border-border-subtle first:border-0 lg:[&:nth-child(2)]:border-0"
-                  >
-                    <RewardImage reward={r} size={48} />
-                    <span className="flex-1 min-w-0">
-                      <b className="block text-sm leading-tight">{r.name}</b>
-                      <span className="text-sm text-text-secondary">
-                        {r.stock === 0 ? "Stok habis" : `Kurang ${formatPoints(r.requiredPoin - availablePoints)}`}
-                      </span>
-                    </span>
-                    <span className="emas text-sm">{formatPoints(r.requiredPoin)}</span>
-                  </button>
+                  />
                 ))}
-              </Card>
+              </div>
             </section>
           )}
         </>
@@ -227,7 +209,7 @@ export default function RewardShopPage() {
         {selectedReward && !confirmOpen && (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col items-center text-center gap-3 -mt-8">
-              <RewardImage reward={selectedReward} size={112} />
+              <ProductPhoto reward={selectedReward} className="max-w-[240px] rounded-[24px]" />
               <h2 className="text-2xl leading-tight font-extrabold tracking-tight">{selectedReward.name}</h2>
               <span className="emas text-lg">{formatPoints(selectedReward.requiredPoin)} poin</span>
             </div>

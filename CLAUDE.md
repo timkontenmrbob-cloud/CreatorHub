@@ -4,7 +4,7 @@
 
 - Warna hanya lewat variabel di `src/app/globals.css`. Merah pekat (`bg-brand`) untuk satu tombol utama per layar. Emas hanya untuk poin.
 - Setiap layar harus terbaca di tema terang dan gelap, HP dan komputer.
-- Di HP: tidak ada tabel atau tab yang digeser ke samping (kecuali galeri video dan hadiah di landing), statistik satu baris, tombol minimal 44px, isian 16px.
+- Di HP: tidak ada tabel atau tab yang digeser ke samping (kecuali galeri video dan panggung hadiah di landing), statistik satu baris, tombol minimal 44px, isian 16px.
 - Ikon 3D dari `public/icons` lewat `<I3>`. Ikon garis (lucide) hanya untuk tindakan kecil.
 - Kalimat pendek, bahasa Indonesia santai. Hapus keterangan yang tidak menambah apa-apa. Jangan pakai titik tengah sebagai pemisah.
 - Jangan pakai `alert`, `confirm`, `<select>`, tanggal bawaan browser, atau atribut `title`. Pakai `Dialog`, `TombolHapus`, `Pilih`, `Tanggal`.
