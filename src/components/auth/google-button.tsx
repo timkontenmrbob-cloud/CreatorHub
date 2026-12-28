@@ -82,7 +82,7 @@ export function GoogleButton({ onError }: { onError: (pesan: string | null) => v
   }, [onError]);
 
   if (keadaan === "gagal") {
-    return <p className="text-center text-sm text-text-secondary">Tombol Google tidak bisa dimuat. Pakai email di bawah, atau muat ulang halaman.</p>;
+    return <p className="text-center text-sm text-text-secondary">Tombol Google tidak bisa dimuat.</p>;
   }
 
   return (

@@ -133,7 +133,7 @@ export function Landing({ content, rewards }: { content: SiteContent; rewards: R
               <Link href="/register" className="btn utama besar">Gabung Gratis</Link>
               <a href="#hadiah" className="btn kedua besar">Lihat Hadiah</a>
             </div>
-            <p className="text-[17px] font-semibold text-text-secondary">{ajakan.catatan}</p>
+            {ajakan.catatan && <p className="text-[17px] font-semibold text-text-secondary">{ajakan.catatan}</p>}
           </div>
         </section>
       </main>

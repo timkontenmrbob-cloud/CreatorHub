@@ -105,7 +105,6 @@ function CompleteProfileForm({ user }: CompleteProfileFormProps) {
           <Input label="TikTok" placeholder="username" value={tiktokUsername} onChange={(e) => setTiktokUsername(e.target.value)} />
           <Input label="Instagram" placeholder="username" value={instagramUsername} onChange={(e) => setInstagramUsername(e.target.value)} />
         </div>
-        <p className="text-sm text-text-secondary">Isi salah satu, TikTok atau Instagram.</p>
         {formError && <Notice type="error">{formError}</Notice>}
         <Button type="submit" size="lg" className="rounded-full" isLoading={isSubmitting}>
           Simpan

@@ -36,9 +36,6 @@ export function LandingLeaderboard() {
       <div className="w sec">
         <div className="kepala">
           <h2>Kreator &amp; Konten Terpopuler</h2>
-          <p className="sub">
-            {tab === "kreator" ? "Kreator terbaik 3 bulan terakhir." : "Video dengan views tertinggi. Cocok jadi inspirasi."}
-          </p>
         </div>
         <div className="tab" role="group" aria-label="Jenis peringkat">
           <button type="button" aria-pressed={tab === "kreator"} onClick={() => setTab("kreator")}>

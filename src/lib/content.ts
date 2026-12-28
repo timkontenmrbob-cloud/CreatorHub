@@ -83,7 +83,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       jawab: "Link video, tanggal posting, jumlah views, screenshot insight views.",
     },
   ],
-  ajakan: { judul: "Siap Ubah Views Jadi Hadiah?", catatan: "Gratis, tanpa minimal followers" },
+  ajakan: { judul: "Siap Ubah Views Jadi Hadiah?", catatan: "" },
   kontak: {
     whatsapp: "0851-1753-4236",
     pesanWhatsapp: "Halo, saya mau tanya soal Mr.BOB Creator Hub.",

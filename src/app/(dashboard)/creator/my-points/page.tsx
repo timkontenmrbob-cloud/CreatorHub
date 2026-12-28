@@ -128,7 +128,6 @@ export default function MyPointsPage() {
         <EmptyState
           icon="coin"
           title="Belum ada poin"
-          description="Poin masuk setelah videomu disetujui."
           actionLabel="Kirim video"
           onAction={() => router.push("/creator/submit")}
         />

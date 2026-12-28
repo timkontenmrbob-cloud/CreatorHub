@@ -77,7 +77,6 @@ function SettingsForm({
         <div className="flex items-center gap-4">
           <span className="flex-1">
             <b className="block">Tampilkan namaku di peringkat</b>
-            <span className="text-sm text-text-secondary">Kalau dimatikan, namamu jadi Kreator Anonim.</span>
           </span>
           <Saklar label="Tampilkan namaku di peringkat" checked={publicConsent} onChange={setPublicConsent} />
         </div>

@@ -123,10 +123,7 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
   if (sentTo) {
     return (
       <AuthCard title="Cek email kamu">
-        <p className="text-center">
-          Link {mode === "forgot" ? "untuk mengganti kata sandi" : "konfirmasi"} sudah dikirim ke <b className="break-words">{sentTo}</b>. Kalau tidak
-          ada, cek folder Spam.
-        </p>
+        <p className="text-center font-bold break-words">{sentTo}</p>
         {displayError && <Notice type="error">{displayError}</Notice>}
         {resent && !displayError && <Notice type="success">Email sudah dikirim ulang.</Notice>}
         <Button type="button" size="lg" className="rounded-full" onClick={handleResend} disabled={cooldown > 0}>
@@ -141,14 +138,6 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
 
   return (
     <AuthCard title={TITLES[mode]}>
-      {mode !== "forgot" && isConfigured && (
-        <>
-          <GoogleButton onError={setError} />
-          <div className="flex items-center gap-3 text-sm font-semibold text-text-secondary before:flex-1 before:h-px before:bg-border-subtle after:flex-1 after:h-px after:bg-border-subtle">
-            atau pakai email
-          </div>
-        </>
-      )}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {mode === "register" && (
           <Input label="Nama" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Masukkan nama" required />
@@ -198,6 +187,14 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
       <Link href={mode === "login" ? "/register" : "/login"} className={TOMBOL_KEDUA}>
         {mode === "login" ? "Buat akun baru" : mode === "register" ? "Sudah punya akun" : "Kembali"}
       </Link>
+      {mode !== "forgot" && isConfigured && (
+        <>
+          <div className="flex items-center gap-3 text-sm font-semibold text-text-secondary before:flex-1 before:h-px before:bg-border-subtle after:flex-1 after:h-px after:bg-border-subtle">
+            atau
+          </div>
+          <GoogleButton onError={setError} />
+        </>
+      )}
     </AuthCard>
   );
 }

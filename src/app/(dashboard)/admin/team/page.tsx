@@ -226,11 +226,6 @@ export default function AdminTeamPage() {
           className="max-w-md"
         >
           <div className="flex flex-col gap-4">
-            <p>
-              {actionType === "assign"
-                ? "Dia bisa mengecek video, memberi poin, memproses hadiah, dan mengubah isi website."
-                : "Dia kembali jadi kreator biasa dan tidak bisa membuka halaman admin."}
-            </p>
             <Input label="Catatan" placeholder="Boleh dikosongkan" value={actionNotes} onChange={(e) => setActionNotes(e.target.value)} />
             <Button size="lg" variant={actionType === "assign" ? "primary" : "danger"} onClick={handleConfirmAction} isLoading={isSubmitting}>
               {actionType === "assign" ? "Jadikan admin" : "Cabut akses"}

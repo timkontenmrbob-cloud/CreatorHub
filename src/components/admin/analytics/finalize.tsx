@@ -39,18 +39,14 @@ export function Finalize({ period, snapshot, onChange }: { period: QuarterPeriod
       <I3 name={snapshot ? "shield" : "hourglass_not_done"} size={40} />
       <span className="flex-1 min-w-0">
         <b className="block">{snapshot ? `Angka dikunci, versi ${snapshot.version}` : "Angka belum dikunci"}</b>
-        <span className="text-sm text-text-secondary">{snapshot ? formatShortDateWIB(snapshot.cutoffAt) : "Masih bisa berubah"}</span>
+        {snapshot && <span className="text-sm text-text-secondary">{formatShortDateWIB(snapshot.cutoffAt)}</span>}
       </span>
       <Button variant="outline" onClick={() => setBuka(true)}>
         {snapshot ? "Kunci ulang" : "Kunci"}
       </Button>
       <Dialog isOpen={buka} onClose={() => !sibuk && setBuka(false)} title={`Kunci angka ${period.quarterLabel}?`} className="max-w-md">
         <div className="flex flex-col gap-4">
-          <p>
-            {period.isCurrentQuarter
-              ? "Kuartal ini belum selesai. Lebih baik dikunci setelah kuartalnya berakhir."
-              : "Angka yang tampil sekarang disimpan sebagai laporan resmi."}
-          </p>
+          {period.isCurrentQuarter && <p>Kuartal ini belum selesai.</p>}
           {snapshot && <AreaTeks label="Kenapa dikunci ulang?" value={alasan} onChange={(e) => setAlasan(e.target.value)} />}
           {gagal && <Notice type="error">{gagal}</Notice>}
           <Button size="lg" onClick={kunci} isLoading={sibuk}>

@@ -237,7 +237,7 @@ export default function RewardShopPage() {
                       />
                     </label>
                     <Input label="Nomor WhatsApp" type="tel" value={contactWhatsapp} onChange={(e) => setContactWhatsapp(e.target.value)} autoComplete="tel" />
-                    <p className="text-sm text-text-secondary">Ongkir ditanggung penerima. Admin mengabari biayanya lewat WhatsApp.</p>
+                    <p className="text-sm text-text-secondary">Ongkir ditanggung penerima.</p>
                   </>
                 )}
                 {formError && <Notice type="error">{formError}</Notice>}
@@ -278,7 +278,6 @@ export default function RewardShopPage() {
           <div className="flex flex-col items-center text-center gap-4 -mt-8">
             <I3 name="wrapped_gift" size={112} />
             <h2 className="text-2xl leading-tight font-extrabold">{successInfo.rewardName} segera diproses</h2>
-            <p>Sisa poinmu {formatPoints(successInfo.remainingBalance)}.</p>
             <Button size="lg" className="w-full" onClick={() => router.push("/creator/my-rewards")}>
               Lihat hadiahku
             </Button>

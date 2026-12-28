@@ -24,7 +24,7 @@ export function Calculator({ rewards }: { rewards: Reward[] }) {
         <div className="kepala">
           <h2>Berapa Poin dari Videomu?</h2>
           <p className="sub">
-            <b>1.000 views = 10 Poin</b>. Geser untuk coba.
+            <b>1.000 views = 10 Poin</b>
           </p>
         </div>
         <div className="hitung">

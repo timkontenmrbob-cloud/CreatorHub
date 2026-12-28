@@ -546,7 +546,7 @@ function SubmitContentForm() {
           <p className="text-sm font-medium">
             {windowInfo && !windowInfo.isValid
               ? windowInfo.message
-              : `Satu video hanya bisa dikirim sekali. ${batasKirim ? `Batas kirim video ini ${batasKirim}.` : "Batasnya 30 hari setelah posting."}`}
+              : batasKirim ? `Batas kirim ${batasKirim}` : "Batas kirim 30 hari setelah posting"}
           </p>
         </div>
 
