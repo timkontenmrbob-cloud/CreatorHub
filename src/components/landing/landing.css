@@ -39,7 +39,9 @@
 .ld .unggul li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 26px 8px 14px; border-radius: 99px; background: var(--tint); color: var(--brandink); font-size: 20px; font-weight: 700; }
 
 /* Obrolan */
-.ld .chat { flex: 0 1 430px; min-width: 0; height: 590px; border-radius: 32px; overflow: hidden; padding: 14px; display: flex; flex-direction: column; background: var(--obrolan) url(/brand/pola.svg) 0 0 / 150px; }
+.ld .chat { position: relative; isolation: isolate; flex: 0 1 430px; min-width: 0; height: 590px; border-radius: 32px; overflow: hidden; padding: 14px; display: flex; flex-direction: column; background: var(--obrolan); }
+/* Pola dipisah supaya bisa diredupkan tanpa ikut meredupkan tulisan. */
+.ld .chat::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url(/brand/pola.svg) 0 0 / 150px; opacity: var(--pola); }
 .ld .siapa { display: flex; align-items: center; gap: 12px; padding: 8px 20px 8px 8px; border-radius: 99px; background: var(--kaca); font-size: 15px; line-height: 1.25; color: var(--mute); }
 .ld .siapa b { display: block; font-size: 18px; color: var(--ink); }
 .ld .muka { width: 52px; height: 52px; border-radius: 50%; background: var(--card); display: grid; place-items: center; }

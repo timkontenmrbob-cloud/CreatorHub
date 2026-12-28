@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { JAM_BELAJAR, PROGRAM } from "@/lib/program";
+import { JAM_BELAJAR, PROGRAM, syaratProgram } from "@/lib/program";
 
 /** Penjelasan tiap program, dibuka satu per satu seperti FAQ. */
-export function DaftarProgram({ tutup, onPilih }: { tutup: string[]; onPilih: (nama: string) => void }) {
+export function DaftarProgram({ tutup, selesai, onPilih }: { tutup: string[]; selesai: string[]; onPilih: (nama: string) => void }) {
   const [terbuka, setTerbuka] = useState<string | null>(null);
   const daftar = PROGRAM.filter((p) => !tutup.includes(p.id));
   const bidang = [...new Set(daftar.map((p) => p.bidang))];
@@ -21,6 +21,7 @@ export function DaftarProgram({ tutup, onPilih }: { tutup: string[]; onPilih: (n
               .filter((p) => p.bidang === b)
               .map((p) => {
                 const buka = terbuka === p.id;
+                const syarat = syaratProgram(p, tutup, selesai);
                 return (
                   <div key={p.id}>
                     <button
@@ -29,7 +30,10 @@ export function DaftarProgram({ tutup, onPilih }: { tutup: string[]; onPilih: (n
                       onClick={() => setTerbuka(buka ? null : p.id)}
                       className="w-full min-h-13 py-2 flex items-center gap-3 text-left font-bold"
                     >
-                      <span className="flex-1">{p.nama}</span>
+                      <span className="flex-1">
+                        {p.nama}
+                        {syarat && <span className="block text-sm font-normal text-text-secondary">Setelah {syarat}</span>}
+                      </span>
                       <ChevronDown className={`w-5 h-5 shrink-0 text-text-secondary transition-transform duration-300 ease-[var(--spring)] ${buka ? "rotate-180" : ""}`} />
                     </button>
                     {buka && (
@@ -43,9 +47,11 @@ export function DaftarProgram({ tutup, onPilih }: { tutup: string[]; onPilih: (n
                           </ul>
                         )}
                         <p className="text-sm text-text-secondary">Materi dijelaskan {p.inggris}% dalam bahasa Inggris</p>
-                        <Button variant="secondary" className="self-start" onClick={() => onPilih(p.nama)}>
-                          Pilih {p.nama}
-                        </Button>
+                        {!syarat && (
+                          <Button variant="secondary" className="self-start" onClick={() => onPilih(p.nama)}>
+                            Pilih {p.nama}
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>

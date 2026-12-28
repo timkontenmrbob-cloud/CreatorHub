@@ -18,9 +18,10 @@ interface Props {
   whatsapp: string;
   penuh: PeriodePenuh;
   programTutup: string[];
+  selesai: string[];
 }
 
-export function TiketHadiah({ red, nama, whatsapp, penuh, programTutup }: Props) {
+export function TiketHadiah({ red, nama, whatsapp, penuh, programTutup, selesai }: Props) {
   const [pilihan, setPilihan] = useState("");
   const [programPilihan, setProgramPilihan] = useState("");
   const [lihatProgram, setLihatProgram] = useState(false);
@@ -56,7 +57,7 @@ export function TiketHadiah({ red, nama, whatsapp, penuh, programTutup }: Props)
       {catatan && <p className="whitespace-pre-line break-words">{catatan}</p>}
       <p className="text-sm text-text-secondary">Tidak bisa dipindahkan ke orang lain.</p>
       {satuan && (
-        <PilihProgram className="sm:max-w-sm -mb-2" value={programDiminta} tutup={programTutup} onChange={setProgramPilihan} onLihat={() => setLihatProgram(true)} />
+        <PilihProgram className="sm:max-w-sm -mb-2" value={programDiminta} tutup={programTutup} selesai={selesai} onChange={setProgramPilihan} onLihat={() => setLihatProgram(true)} />
       )}
       {!voucher && (
         <Pilih
@@ -80,6 +81,7 @@ export function TiketHadiah({ red, nama, whatsapp, penuh, programTutup }: Props)
       <Dialog isOpen={lihatProgram} onClose={() => setLihatProgram(false)} title="Keterangan program" className="max-w-md max-h-[90dvh] overflow-y-auto">
         <DaftarProgram
           tutup={programTutup}
+          selesai={selesai}
           onPilih={(p) => {
             setProgramPilihan(p);
             setLihatProgram(false);

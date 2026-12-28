@@ -14,10 +14,10 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { DEFAULT_CONTENT } from "@/lib/content";
 import { useAuth } from "@/lib/context/auth-context";
-import { LABEL_CARA, UKURAN_KAOS, nomorWASah, pakaiUkuran, tulisAlamat, tulisPengiriman, type CaraTerima, type Wilayah } from "@/lib/klaim";
+import { LABEL_CARA, UKURAN_KAOS, nomorWASah, pakaiUkuran, programSelesai, tulisAlamat, tulisPengiriman, type CaraTerima, type Wilayah } from "@/lib/klaim";
 import { kelasSatuan, tulisProgram } from "@/lib/program";
 import { fetchProgramTutup, fetchSiteContent } from "@/lib/supabase/editor";
-import { redeemReward, type RedeemRewardResult } from "@/lib/supabase/rewards";
+import { fetchCreatorRedemptions, redeemReward, type RedeemRewardResult } from "@/lib/supabase/rewards";
 import type { Reward } from "@/lib/types/reward";
 import { formatPoints } from "@/lib/utils";
 
@@ -48,6 +48,7 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
   const [langkah, setLangkah] = useState<Langkah>("rincian");
   const [ukuran, setUkuran] = useState("");
   const [program, setProgram] = useState("");
+  const [selesai, setSelesai] = useState<string[]>([]);
   const [programTutup, setProgramTutup] = useState<string[]>([]);
   const [cara, setCara] = useState<CaraTerima | null>(null);
   // null = belum disentuh, jadi mengikuti profil.
@@ -69,6 +70,14 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
   const berukuran = !!reward && pakaiUkuran(reward);
   const satuan = reward?.rewardType === "class_program" && kelasSatuan(reward.name);
   const alamat = wilayah ? tulisAlamat({ ...wilayah, jalan, patokan, kodePos }) : "";
+
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!uid) return;
+    fetchCreatorRedemptions(uid)
+      .then((d) => setSelesai(programSelesai(d)))
+      .catch(() => {});
+  }, [uid]);
 
   useEffect(() => {
     fetchProgramTutup().then(setProgramTutup).catch(() => {});
@@ -234,6 +243,7 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
                       <PilihProgram
                         value={program}
                         tutup={programTutup}
+                        selesai={selesai}
                         onChange={(p) => {
                           setProgram(p);
                           benar("program");
@@ -351,6 +361,7 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
           {langkah === "program" && (
             <DaftarProgram
               tutup={programTutup}
+              selesai={selesai}
               onPilih={(p) => {
                 setProgram(p);
                 benar("program");

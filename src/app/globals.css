@@ -50,7 +50,7 @@
   --track: #EEEEF3; --soft: #F3F3F7;
   --harga: #D81114; --emas: #FFF1C7; --emasink: #7A4A00;
   --hijauink: #166534; --oranyeink: #8A4500; --merahink: #B42318; --biruink: #1D4ED8;
-  --obrolan: #FADFDC; --gelembung: #FFFFFF; --gelembungku: #CDEFC8; --kaca: rgba(255, 255, 255, .74);
+  --obrolan: #FADFDC; --gelembung: #FFFFFF; --gelembungku: #CDEFC8; --kaca: #FFFFFF; --pola: .6;
   --kaki: #251513; --bayang: 63, 25, 21;
   --spring: cubic-bezier(.34, 1.56, .64, 1);
 }
@@ -62,7 +62,7 @@
   --track: #2A2734; --soft: #24212E;
   --harga: #FF4D4A; --emas: #3A2D10; --emasink: #FFD572;
   --hijauink: #86EFAC; --oranyeink: #FFBE85; --merahink: #FFA198; --biruink: #A5C4FF;
-  --obrolan: #1E1518; --gelembung: #2A2734; --gelembungku: #1F4B35; --kaca: rgba(44, 38, 54, .82);
+  --obrolan: #1E1518; --gelembung: #332F40; --gelembungku: #1F5A3D; --kaca: #332F40; --pola: .22;
   --kaki: #170C0B; --bayang: 0, 0, 0;
 }
 

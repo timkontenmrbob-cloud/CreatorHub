@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageTitle } from "@/components/ui/page-title";
-import { LABEL_CARA, bacaJadwal, bacaPengiriman, berupaTiket, kodeTiket, tanggalPanjang } from "@/lib/klaim";
+import { LABEL_CARA, bacaJadwal, bacaPengiriman, berupaTiket, kodeTiket, programSelesai, tanggalPanjang } from "@/lib/klaim";
 import { formatPoints, formatShortDateWIB } from "@/lib/utils";
 
 const STATUS: Record<RedemptionStatus, { label: string; variant: "success" | "warning" | "error" | "neutral" }> = {
@@ -39,8 +39,12 @@ export default function MyRewardsPage() {
   const [penuh, setPenuh] = useState<PeriodePenuh>({});
 
   useEffect(() => {
-    fetchProgramTutup().then(setProgramTutup).catch(() => {});
-    fetchPeriodePenuh().then(setPenuh).catch(() => {});
+    fetchProgramTutup()
+      .then(setProgramTutup)
+      .catch(() => {});
+    fetchPeriodePenuh()
+      .then(setPenuh)
+      .catch(() => {});
     fetchSiteContent()
       .then((c) => c.kontak.whatsapp && setWhatsapp(c.kontak.whatsapp))
       .catch(() => {});
@@ -97,13 +101,23 @@ export default function MyRewardsPage() {
       ) : (
         <>
           {tiket.map((red) => (
-            <TiketHadiah key={red.id} red={red} nama={red.recipientName || user?.displayName || ""} whatsapp={whatsapp} penuh={penuh} programTutup={programTutup} />
+            <TiketHadiah
+              key={red.id}
+              red={red}
+              nama={red.recipientName || user?.displayName || ""}
+              whatsapp={whatsapp}
+              penuh={penuh}
+              programTutup={programTutup}
+              selesai={programSelesai(redemptions)}
+            />
           ))}
           {lainnya.length > 0 && (
             <Card className="px-5 py-1.5">
               {lainnya.map((red) => {
                 const tiketan = berupaTiket(red.rewardType);
-                const { tanggal, program, catatan } = tiketan ? bacaJadwal(red.fulfillmentNotes) : { tanggal: "", program: "", catatan: red.fulfillmentNotes ?? "" };
+                const { tanggal, program, catatan } = tiketan
+                  ? bacaJadwal(red.fulfillmentNotes)
+                  : { tanggal: "", program: "", catatan: red.fulfillmentNotes ?? "" };
                 const kirim = red.rewardType === "merchandise" ? bacaPengiriman(red.shippingAddress) : null;
                 const ambil = kirim?.cara === "ambil";
                 return (
@@ -137,7 +151,7 @@ export default function MyRewardsPage() {
                         <span className="block text-sm text-text-secondary">
                           {kodeTiket(red.id)}
                           {program && `, ${program}`}
-                    {tanggal && `, masuk ${tanggalPanjang(tanggal)}`}
+                          {tanggal && `, masuk ${tanggalPanjang(tanggal)}`}
                         </span>
                       )}
                       {red.status === "rejected" ? (

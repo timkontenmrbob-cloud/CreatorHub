@@ -27,3 +27,5 @@
 - Dashboard memakai tulisan "Creator Hub", bukan logo. Ikon kirim video memakai HP (`mobile_phone`), bukan kamera.
 - Periode kelas tiap 2 minggu, selalu Senin, dihitung dari 28 Desember 2026 (`src/lib/periode.ts`). Periode penuh ditandai admin per program, disimpan di `site_content` id `periode_kelas`.
 - Kelas Satuan: kreator memilih satu program dari `src/lib/program.ts`. Program yang tidak dibuka diatur admin, disimpan di `site_content` id `program_satuan`.
+- Jenjang program satuan: Speaking dan yang berdiri sendiri (Career Clinic, Writing, Gogo Talk) bebas. Grammar, Pronunciation, Vocabulary, Listening, Translation mulai dari level paling atas, level berikutnya terbuka setelah yang sebelumnya selesai (`syaratProgram`). Admin boleh memilih level mana pun.
+- Ikon poin (`coin`) adalah koin emas berhuruf B.

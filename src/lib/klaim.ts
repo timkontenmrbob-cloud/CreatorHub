@@ -94,6 +94,10 @@ export function bacaJadwal(teks?: string | null): Jadwal {
 export const programTiket = (r: Pick<Redemption, "fulfillmentNotes" | "shippingAddress">) =>
   bacaJadwal(r.fulfillmentNotes).program || bacaProgram(r.shippingAddress);
 
+/** Program satuan yang sudah dijalani kreator, untuk membuka level berikutnya. */
+export const programSelesai = (penukaran: Redemption[]) =>
+  penukaran.filter((r) => r.status === "completed" && r.rewardType === "class_program").map(programTiket).filter(Boolean);
+
 export const tanggalPanjang = (tanggal: string) =>
   new Date(`${tanggal}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
