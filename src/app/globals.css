@@ -17,6 +17,7 @@
   --color-tint: var(--tint);
   --color-aksen: var(--aksen);
   --color-hero: var(--hero);
+  --color-harga: var(--harga);
   --color-emas: var(--emas);
   --color-emas-ink: var(--emasink);
   --color-kaki: var(--kaki);
@@ -47,7 +48,7 @@
   --tint: #FDEBE9; --aksen: #E5766C; --hero: #FCEDEB;
   --line: #E7E7ED; --bg: #F6F6F9; --card: #FFFFFF; --ink: #1F1D2B; --mute: #62606E;
   --track: #EEEEF3; --soft: #F3F3F7;
-  --emas: #FFF1C7; --emasink: #7A4A00;
+  --harga: #D81114; --emas: #FFF1C7; --emasink: #7A4A00;
   --hijauink: #166534; --oranyeink: #8A4500; --merahink: #B42318; --biruink: #1D4ED8;
   --obrolan: #FADFDC; --gelembung: #FFFFFF; --gelembungku: #CDEFC8; --kaca: rgba(255, 255, 255, .74);
   --kaki: #251513; --bayang: 63, 25, 21;
@@ -59,7 +60,7 @@
   --brandink: #FF9A90; --tint: #3B1916; --aksen: #D0635A; --hero: #2E1D1C;
   --line: #2D2A38; --bg: #121118; --card: #1C1A24; --ink: #F3F2F7; --mute: #A9A7B4;
   --track: #2A2734; --soft: #24212E;
-  --emas: #3A2D10; --emasink: #FFD572;
+  --harga: #FF4D4A; --emas: #3A2D10; --emasink: #FFD572;
   --hijauink: #86EFAC; --oranyeink: #FFBE85; --merahink: #FFA198; --biruink: #A5C4FF;
   --obrolan: #1E1518; --gelembung: #2A2734; --gelembungku: #1F4B35; --kaca: rgba(44, 38, 54, .82);
   --kaki: #170C0B; --bayang: 0, 0, 0;

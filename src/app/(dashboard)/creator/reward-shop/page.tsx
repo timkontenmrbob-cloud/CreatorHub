@@ -211,7 +211,7 @@ export default function RewardShopPage() {
             <div className="flex flex-col items-center text-center gap-3 -mt-8">
               <ProductPhoto reward={selectedReward} className="max-w-[240px] rounded-[24px]" />
               <h2 className="text-2xl leading-tight font-extrabold tracking-tight">{selectedReward.name}</h2>
-              <span className="emas text-lg">{formatPoints(selectedReward.requiredPoin)} poin</span>
+              <span className="text-2xl font-extrabold text-harga">{formatPoints(selectedReward.requiredPoin)} poin</span>
             </div>
             <p>{selectedReward.description}</p>
             {selectedReward.redemptionTerms && <p className="text-sm text-text-secondary">{selectedReward.redemptionTerms}</p>}

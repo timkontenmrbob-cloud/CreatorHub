@@ -37,7 +37,7 @@ export function LandingRewards({ rewards }: { rewards: Reward[] }) {
             <ProductPhoto reward={detail} className="max-w-[260px] rounded-[24px]" />
             <h3 className="text-2xl font-bold leading-tight">{detail.name}</h3>
             <div className="flex items-center gap-2.5">
-              <span className="emas text-[17px]">{poin(detail)}</span>
+              <span className="text-2xl font-extrabold text-harga">{poin(detail)}</span>
               <b className="text-text-secondary">{views(detail)}</b>
             </div>
             <p className="text-[17px] text-text-secondary">{detail.description}</p>

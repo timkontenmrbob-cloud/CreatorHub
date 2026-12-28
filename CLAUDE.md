@@ -2,7 +2,7 @@
 
 # Aturan desain Mr.BOB Creator Hub
 
-- Warna hanya lewat variabel di `src/app/globals.css`. Merah pekat (`bg-brand`) untuk satu tombol utama per layar. Emas hanya untuk poin.
+- Warna hanya lewat variabel di `src/app/globals.css`. Merah pekat (`bg-brand`) untuk satu tombol utama per layar. Emas hanya untuk poin milik kreator. Harga hadiah memakai merah (`text-harga`).
 - Setiap layar harus terbaca di tema terang dan gelap, HP dan komputer.
 - Di HP: tidak ada tabel atau tab yang digeser ke samping (kecuali galeri video dan panggung hadiah di landing), statistik satu baris, tombol minimal 44px, isian 16px.
 - Ikon 3D dari `public/icons` lewat `<I3>`. Ikon garis (lucide) hanya untuk tindakan kecil.

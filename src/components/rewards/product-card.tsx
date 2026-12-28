@@ -24,7 +24,7 @@ export function ProductCard({ reward, note, onClick }: ProductCardProps) {
       </span>
       <span className="flex-1 flex flex-col gap-1 p-3 sm:p-4">
         <b className="text-[15px] sm:text-base leading-snug line-clamp-2 min-h-[2.75em]">{reward.name}</b>
-        <span className="text-lg sm:text-xl leading-tight font-extrabold text-emas-ink tabular-nums">{formatPoints(reward.requiredPoin)} poin</span>
+        <span className="text-lg sm:text-xl leading-tight font-extrabold text-harga tabular-nums">{formatPoints(reward.requiredPoin)} poin</span>
         {note && <span className="text-sm text-text-secondary">{note}</span>}
       </span>
     </button>
