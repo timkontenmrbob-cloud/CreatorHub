@@ -6,16 +6,17 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
 import { fetchCreatorRedemptions } from "@/lib/supabase/rewards";
 import { Redemption, RedemptionStatus } from "@/lib/types/reward";
-import { TiketKelas } from "@/components/rewards/tiket-kelas";
+import { TiketHadiah } from "@/components/rewards/tiket-hadiah";
 import { DEFAULT_CONTENT } from "@/lib/content";
-import { fetchSiteContent } from "@/lib/supabase/editor";
+import type { PeriodePenuh } from "@/lib/periode";
+import { fetchPeriodePenuh, fetchSiteContent } from "@/lib/supabase/editor";
 import { RewardImage } from "@/components/rewards/reward-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageTitle } from "@/components/ui/page-title";
-import { LABEL_CARA, bacaJadwal, bacaPengiriman, kodeTiket, tanggalPanjang } from "@/lib/klaim";
+import { LABEL_CARA, bacaJadwal, bacaPengiriman, berupaTiket, kodeTiket, tanggalPanjang } from "@/lib/klaim";
 import { formatPoints, formatShortDateWIB } from "@/lib/utils";
 
 const STATUS: Record<RedemptionStatus, { label: string; variant: "success" | "warning" | "error" | "neutral" }> = {
@@ -34,7 +35,10 @@ export default function MyRewardsPage() {
 
   const [whatsapp, setWhatsapp] = useState(DEFAULT_CONTENT.kontak.whatsapp);
 
+  const [penuh, setPenuh] = useState<PeriodePenuh>({});
+
   useEffect(() => {
+    fetchPeriodePenuh().then(setPenuh).catch(() => {});
     fetchSiteContent()
       .then((c) => c.kontak.whatsapp && setWhatsapp(c.kontak.whatsapp))
       .catch(() => {});
@@ -64,7 +68,7 @@ export default function MyRewardsPage() {
     };
   }, [user?.uid]);
 
-  const tiket = redemptions.filter((r) => r.rewardType === "class_program" && r.status !== "completed" && r.status !== "rejected");
+  const tiket = redemptions.filter((r) => berupaTiket(r.rewardType) && r.status !== "completed" && r.status !== "rejected");
   const lainnya = redemptions.filter((r) => !tiket.includes(r));
 
   return (
@@ -91,13 +95,13 @@ export default function MyRewardsPage() {
       ) : (
         <>
           {tiket.map((red) => (
-            <TiketKelas key={red.id} red={red} nama={red.recipientName || user?.displayName || ""} whatsapp={whatsapp} />
+            <TiketHadiah key={red.id} red={red} nama={red.recipientName || user?.displayName || ""} whatsapp={whatsapp} penuh={penuh} />
           ))}
           {lainnya.length > 0 && (
             <Card className="px-5 py-1.5">
               {lainnya.map((red) => {
-                const kelas = red.rewardType === "class_program";
-                const { tanggal, catatan } = kelas ? bacaJadwal(red.fulfillmentNotes) : { tanggal: "", catatan: red.fulfillmentNotes ?? "" };
+                const tiketan = berupaTiket(red.rewardType);
+                const { tanggal, catatan } = tiketan ? bacaJadwal(red.fulfillmentNotes) : { tanggal: "", catatan: red.fulfillmentNotes ?? "" };
                 const kirim = red.rewardType === "merchandise" ? bacaPengiriman(red.shippingAddress) : null;
                 const ambil = kirim?.cara === "ambil";
                 return (
@@ -127,7 +131,7 @@ export default function MyRewardsPage() {
                           {kirim.ukuran && `, ukuran ${kirim.ukuran}`}
                         </span>
                       )}
-                      {kelas && (
+                      {tiketan && (
                         <span className="block text-sm text-text-secondary">
                           {kodeTiket(red.id)}
                           {tanggal && `, masuk ${tanggalPanjang(tanggal)}`}
@@ -138,7 +142,7 @@ export default function MyRewardsPage() {
                       ) : (
                         catatan && (
                           <span className="block text-sm">
-                            {ambil || kelas ? "Catatan" : red.rewardType === "merchandise" ? "Resi" : "Kode"}{" "}
+                            {ambil || tiketan ? "Catatan" : "Resi"}{" "}
                             <b className="select-all">{catatan.replace(/^(nomor\s*resi|resi|kode\s*voucher|voucher|kode)\s*:\s*/i, "").trim()}</b>
                           </span>
                         )

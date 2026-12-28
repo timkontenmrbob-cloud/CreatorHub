@@ -16,9 +16,9 @@ export const CREATOR_MENU: MenuGroup[] = [
   { label: "Beranda", icon: "house", items: [{ label: "Beranda", href: "/creator/dashboard", icon: "house" }] },
   {
     label: "Video",
-    icon: "video_camera",
+    icon: "mobile_phone",
     items: [
-      { label: "Kirim video", href: "/creator/submit", icon: "video_camera" },
+      { label: "Kirim video", href: "/creator/submit", icon: "mobile_phone" },
       { label: "Videoku", href: "/creator/my-contents", icon: "clapper_board" },
     ],
   },

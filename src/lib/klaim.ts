@@ -1,5 +1,5 @@
 import { nomorWA } from "./content";
-import type { Reward } from "./types/reward";
+import type { Reward, RewardType } from "./types/reward";
 
 export type CaraTerima = "ambil" | "kirim";
 
@@ -62,7 +62,10 @@ export function bacaPengiriman(teks?: string | null): Pengiriman | null {
   return { cara: awal === LABEL_CARA.ambil ? "ambil" : "kirim", ukuran, alamat: sisa.join("\n") || undefined };
 }
 
-/** Kode tiket kelas, diturunkan dari id penukaran supaya selalu sama dan tidak perlu disimpan. */
+/** Kelas dan voucher berupa tiket berkode, bukan barang yang dikemas. */
+export const berupaTiket = (jenis?: RewardType) => jenis === "class_program" || jenis === "voucher";
+
+/** Kode tiket, diturunkan dari id penukaran supaya selalu sama dan tidak perlu disimpan. */
 export const kodeTiket = (idPenukaran: string) => `BOB-${idPenukaran.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 
 export interface Jadwal {
@@ -82,7 +85,15 @@ export function bacaJadwal(teks?: string | null): Jadwal {
 export const tanggalPanjang = (tanggal: string) =>
   new Date(`${tanggal}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-export function linkTiket(whatsapp: string, r: { id: string; nama: string; program: string }): string {
-  const pesan = `Halo, saya mau atur jadwal kelas dari Creator Hub.\n\nNama: ${r.nama}\nProgram: ${r.program}\nKode tiket: ${kodeTiket(r.id)}`;
+export function linkTiket(whatsapp: string, r: { id: string; nama: string; hadiah: string; jenis?: RewardType; periode?: string }): string {
+  const voucher = r.jenis === "voucher";
+  const pesan = [
+    voucher ? "Halo, saya mau pakai voucher dari Creator Hub." : "Halo, saya mau atur jadwal kelas dari Creator Hub.",
+    "",
+    `Nama: ${r.nama}`,
+    `${voucher ? "Voucher" : "Program"}: ${r.hadiah}`,
+    ...(r.periode ? [`Periode: ${tanggalPanjang(r.periode)}`] : []),
+    `Kode ${voucher ? "voucher" : "tiket"}: ${kodeTiket(r.id)}`,
+  ].join("\n");
   return `https://wa.me/${nomorWA(whatsapp)}?text=${encodeURIComponent(pesan)}`;
 }

@@ -7,7 +7,8 @@ interface PilihProps<T extends string | number> {
   label?: string;
   value: T;
   onChange: (value: T) => void;
-  options: { value: T; label: string }[];
+  /** `ket` tampil di kanan, misalnya alasan pilihan itu mati. */
+  options: { value: T; label: string; mati?: boolean; ket?: string }[];
   placeholder?: string;
   disabled?: boolean;
   className?: string;
@@ -34,15 +35,17 @@ export function Pilih<T extends string | number>({ label, value, onChange, optio
             key={o.value}
             type="button"
             aria-pressed={o.value === value}
+            disabled={o.mati}
             onClick={() => {
               onChange(o.value);
               tutup();
             }}
-            className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2 text-left text-sm font-semibold hover:bg-card-elevated ${
+            className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2 text-left text-sm font-semibold enabled:hover:bg-card-elevated disabled:opacity-60 disabled:cursor-not-allowed ${
               o.value === value ? "bg-tint text-brand-ink" : ""
             }`}
           >
             <span className="flex-1">{o.label}</span>
+            {o.ket && <span className="text-text-secondary">{o.ket}</span>}
             {o.value === value && <Check className="w-4.5 h-4.5" />}
           </button>
         ))

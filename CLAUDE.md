@@ -22,4 +22,7 @@
 
 - Cara terima, ukuran, dan alamat disimpan bersama di `redemptions.shipping_address`. Tulis dan baca hanya lewat `src/lib/klaim.ts`.
 - Daftar provinsi sampai kode pos ada di `public/wilayah`, satu berkas per provinsi.
-- Tiket kelas: berlaku tanpa batas waktu dan tidak bisa dipindahkan ke orang lain. Kodenya dari id penukaran, tanggal masuk di `fulfillment_notes`, lewat `src/lib/klaim.ts`.
+- Tiket kelas dan voucher: berlaku tanpa batas waktu dan tidak bisa dipindahkan ke orang lain. Kodenya dari id penukaran, tanggal masuk di `fulfillment_notes`, lewat `src/lib/klaim.ts`.
+- Voucher langsung bisa dipakai begitu ditukar (tampil sebagai "Siap"), admin hanya menandai sudah dipakai.
+- Dashboard memakai tulisan "Creator Hub", bukan logo. Ikon kirim video memakai HP (`mobile_phone`), bukan kamera.
+- Periode kelas tiap 2 minggu, selalu Senin, dihitung dari 28 Desember 2026 (`src/lib/periode.ts`). Periode penuh ditandai admin per program, disimpan di `site_content` id `periode_kelas`.

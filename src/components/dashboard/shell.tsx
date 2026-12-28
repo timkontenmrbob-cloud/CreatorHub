@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
 import { I3 } from "@/components/ui/i3";
-import { Logo } from "@/components/ui/logo";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "./dashboard-header";
 import type { MenuGroup } from "./menu";
@@ -30,8 +29,8 @@ export function DashboardShell({ role, menu, children }: ShellProps) {
   return (
     <div className="h-dvh overflow-hidden bg-bg-main flex print:h-auto print:overflow-visible">
       <aside className="hidden lg:flex w-60 shrink-0 flex-col m-4 mr-0 p-3.5 rounded-[26px] bg-card-surface border border-border-subtle print:hidden">
-        <Link href={beranda} className="self-start px-2.5 pt-1.5 pb-4" aria-label="Mr.BOB Creator Hub">
-          <Logo height={82} />
+        <Link href={beranda} className="self-start px-3 pt-2.5 pb-5 text-xl font-extrabold tracking-tight">
+          Creator Hub
         </Link>
         <nav aria-label="Menu" className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-0.5">
           {grup.flatMap((g) => g.items).map((item) => (

@@ -79,7 +79,7 @@ export default function RewardShopPage() {
           {cukup.length > 0 && (
             <section className="flex flex-col gap-3">
               <h2 className="text-lg font-bold">Poinmu cukup</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3.5">
                 {cukup.map((r) => (
                   <ProductCard key={r.id} reward={r} onClick={() => setSelectedReward(r)} />
                 ))}
@@ -90,7 +90,7 @@ export default function RewardShopPage() {
           {nanti.length > 0 && (
             <section className="flex flex-col gap-3">
               <h2 className="text-lg font-bold">Kumpulkan lagi</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3.5">
                 {nanti.map((r) => (
                   <ProductCard
                     key={r.id}
@@ -111,7 +111,7 @@ export default function RewardShopPage() {
         onClose={() => setSelectedReward(null)}
         onBerhasil={(hasil) => {
           setAvailablePoints(hasil.remainingBalance);
-          setBerhasil(hasil.rewardName);
+          setBerhasil(selectedReward?.rewardType === "merchandise" ? `${hasil.rewardName} segera diproses` : `${hasil.rewardName} sudah jadi`);
         }}
       />
 
@@ -119,7 +119,7 @@ export default function RewardShopPage() {
         {berhasil && (
           <div className="flex flex-col items-center text-center gap-4 -mt-8">
             <I3 name="wrapped_gift" size={112} />
-            <h2 className="text-2xl leading-tight font-extrabold">{berhasil} segera diproses</h2>
+            <h2 className="text-2xl leading-tight font-extrabold">{berhasil}</h2>
             <Button size="lg" className="w-full" onClick={() => router.push("/creator/my-rewards")}>
               Lihat hadiahku
             </Button>

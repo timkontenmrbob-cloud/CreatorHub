@@ -1,6 +1,7 @@
 import { createClient } from "./client";
 import { mapRewardRow } from "./rewards";
 import { mergeContent, type SiteContent } from "../content";
+import type { PeriodePenuh } from "../periode";
 import type { Reward } from "../types/reward";
 
 /** Pesan saat bagian database untuk editor belum dipasang. */
@@ -117,6 +118,32 @@ export async function saveSiteContent(content: SiteContent, userId: string): Pro
     .from("site_content")
     .upsert({ id: "landing", content: JSON.parse(JSON.stringify(content)), updated_at: new Date().toISOString(), updated_by: userId });
   if (error) lempar(error, "Belum tersimpan. Coba lagi.");
+}
+
+// ---------------------------------------------------------------- periode kelas
+
+const PERIODE_ID = "periode_kelas";
+
+/** Periode yang ditandai penuh oleh admin. Disimpan di `site_content` bersama isi lain yang diatur admin. */
+export async function fetchPeriodePenuh(): Promise<PeriodePenuh> {
+  const { data, error } = await createClient().from("site_content").select("content").eq("id", PERIODE_ID).maybeSingle();
+  if (error) lempar(error, "Periode kelas belum bisa dibuka. Coba lagi.");
+  const penuh = (data?.content as { penuh?: unknown } | null)?.penuh;
+  if (typeof penuh !== "object" || penuh === null) return {};
+  return Object.fromEntries(Object.entries(penuh).filter((x): x is [string, string[]] => Array.isArray(x[1])));
+}
+
+/** Membaca isi terbaru dulu, supaya perubahan admin lain tidak tertimpa. */
+export async function tandaiPeriode(tanggal: string, program: string[], penuh: boolean): Promise<PeriodePenuh> {
+  const semua = await fetchPeriodePenuh();
+  const sisa = (semua[tanggal] ?? []).filter((id) => !program.includes(id));
+  semua[tanggal] = penuh ? [...sisa, ...program] : sisa;
+  if (!semua[tanggal].length) delete semua[tanggal];
+  const { error } = await createClient()
+    .from("site_content")
+    .upsert({ id: PERIODE_ID, content: { penuh: semua }, updated_at: new Date().toISOString() });
+  if (error) lempar(error, "Belum tersimpan. Coba lagi.");
+  return semua;
 }
 
 // ---------------------------------------------------------------- kreator

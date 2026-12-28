@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ExternalLink, Search } from "lucide-react";
+import { PeriodeKelas } from "@/components/admin/periode-kelas";
 import { RewardImage } from "@/components/rewards/reward-image";
 import { AreaTeks } from "@/components/ui/area-teks";
 import { Badge } from "@/components/ui/badge";
@@ -11,11 +12,13 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
-import { Tanggal } from "@/components/ui/tanggal";
+import { Pilih } from "@/components/ui/pilih";
 import { PageTitle } from "@/components/ui/page-title";
 import { useAuth } from "@/lib/context/auth-context";
 import { nomorWA } from "@/lib/content";
-import { LABEL_CARA, bacaJadwal, bacaPengiriman, kodeTiket, tanggalPanjang, tulisJadwal } from "@/lib/klaim";
+import { LABEL_CARA, bacaJadwal, bacaPengiriman, berupaTiket, kodeTiket, tanggalPanjang, tulisJadwal } from "@/lib/klaim";
+import { daftarPeriode, sudahPenuh, type PeriodePenuh } from "@/lib/periode";
+import { fetchPeriodePenuh } from "@/lib/supabase/editor";
 import { fetchAdminRedemptions, processAdminRedemption } from "@/lib/supabase/rewards";
 import type { Redemption, RedemptionStatus } from "@/lib/types/reward";
 import { formatPoints, formatShortDateWIB } from "@/lib/utils";
@@ -41,6 +44,10 @@ const LANJUT_KELAS: typeof LANJUT = {
   ready: { ke: "completed", tombol: "Sudah masuk kelas" },
 };
 
+const LANJUT_VOUCHER: typeof LANJUT = {
+  ready: { ke: "completed", tombol: "Tandai sudah dipakai" },
+};
+
 const gambar = (r: Redemption) => ({
   id: r.rewardId,
   name: r.rewardNameSnapshot,
@@ -61,6 +68,8 @@ export default function AdminRedemptionsPage() {
   const [dibuka, setDibuka] = useState<Redemption | null>(null);
   const [catatan, setCatatan] = useState("");
   const [tanggal, setTanggal] = useState("");
+  const [penuh, setPenuh] = useState<PeriodePenuh>({});
+  const [aturPeriode, setAturPeriode] = useState(false);
   const [cari, setCari] = useState("");
   const [menolak, setMenolak] = useState(false);
   const [alasan, setAlasan] = useState("");
@@ -79,6 +88,7 @@ export default function AdminRedemptionsPage() {
 
   useEffect(() => {
     void muat();
+    fetchPeriodePenuh().then(setPenuh).catch(() => {});
   }, [muat]);
 
   const buka = (r: Redemption) => {
@@ -92,14 +102,21 @@ export default function AdminRedemptionsPage() {
   };
 
   const kelas = dibuka?.rewardType === "class_program";
+  const voucher = dibuka?.rewardType === "voucher";
 
   const kerjakan = async (action: "processing" | "ready" | "completed" | "reject") => {
     if (!dibuka || !user) return;
     if (action === "reject" && !alasan.trim()) return setGagal("Tulis alasannya, supaya kreator tahu.");
-    if (kelas && action === "ready" && !tanggal) return setGagal("Pilih tanggal masuknya dulu.");
+    if (kelas && action === "ready" && !tanggal) return setGagal("Pilih periodenya dulu.");
     setSibuk(true);
     setGagal(null);
     try {
+      // Dicek ulang ke database, karena admin lain bisa baru saja menandai periodenya penuh.
+      if (kelas && action === "ready" && tanggal !== bacaJadwal(dibuka.fulfillmentNotes).tanggal) {
+        const terbaru = await fetchPeriodePenuh();
+        setPenuh(terbaru);
+        if (sudahPenuh(terbaru, tanggal, dibuka.rewardId)) throw new Error("Periode ini sudah penuh. Pilih periode lain.");
+      }
       await processAdminRedemption({
         redemptionId: dibuka.id,
         adminId: user.uid,
@@ -125,17 +142,26 @@ export default function AdminRedemptionsPage() {
   const kata = cari.trim().toLowerCase();
   const daftar = semua.filter((r) =>
     kata
-      ? (r.rewardType === "class_program" && kodeTiket(r.id).toLowerCase().includes(kata)) || r.creatorName?.toLowerCase().includes(kata)
+      ? (berupaTiket(r.rewardType) && kodeTiket(r.id).toLowerCase().includes(kata)) || r.creatorName?.toLowerCase().includes(kata)
       : r.status === saringan
   );
-  const lanjut = dibuka ? (kelas ? LANJUT_KELAS : LANJUT)[dibuka.status] : undefined;
+  const lanjut = dibuka ? (kelas ? LANJUT_KELAS : voucher ? LANJUT_VOUCHER : LANJUT)[dibuka.status] : undefined;
   const barang = dibuka?.rewardType === "merchandise";
   const kirim = barang ? bacaPengiriman(dibuka?.shippingAddress) : null;
   const ambil = kirim?.cara === "ambil";
 
   return (
     <div className="flex flex-col gap-4 lg:gap-5">
-      <PageTitle>Permintaan hadiah</PageTitle>
+      <PageTitle
+        action={
+          <Button variant="outline" onClick={() => setAturPeriode(true)}>
+            Periode kelas
+          </Button>
+        }
+      >
+        Permintaan hadiah
+      </PageTitle>
+      <PeriodeKelas isOpen={aturPeriode} onClose={() => setAturPeriode(false)} penuh={penuh} onUbah={setPenuh} penukaran={semua} />
       {pesan && (
         <Notice type="success" onClose={() => setPesan(null)}>
           {pesan}
@@ -197,10 +223,10 @@ export default function AdminRedemptionsPage() {
           <div className="flex flex-col gap-4">
             <dl className="border-y border-border-subtle divide-y divide-border-subtle">
               {[
-                ["Kode tiket", kelas ? kodeTiket(dibuka.id) : null],
+                [voucher ? "Kode voucher" : "Kode tiket", kelas || voucher ? kodeTiket(dibuka.id) : null],
                 ["Kreator", dibuka.creatorName],
                 ["Poin", formatPoints(dibuka.requiredPointsSnapshot)],
-                [kelas ? "Atas nama" : "Penerima", dibuka.recipientName],
+                [kelas || voucher ? "Atas nama" : "Penerima", dibuka.recipientName],
                 ["Masuk kelas", !lanjut && tanggal ? tanggalPanjang(tanggal) : null],
                 ["Ukuran", kirim?.ukuran],
                 ["Cara terima", kirim && LABEL_CARA[kirim.cara]],
@@ -248,8 +274,22 @@ export default function AdminRedemptionsPage() {
               </>
             ) : (
               <>
-                {kelas && <Tanggal label="Tanggal masuk" value={tanggal} onChange={setTanggal} />}
-                <Input label={kelas || ambil ? "Catatan untuk kreator" : barang ? "Nomor resi" : "Kode atau info untuk kreator"} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
+                {kelas && (
+                  <Pilih
+                    label="Periode masuk"
+                    value={tanggal}
+                    onChange={setTanggal}
+                    options={[...new Set([bacaJadwal(dibuka.fulfillmentNotes).tanggal, ...daftarPeriode()])]
+                      .filter(Boolean)
+                      .sort()
+                      .map((t) => ({
+                        value: t,
+                        label: tanggalPanjang(t),
+                        ...(sudahPenuh(penuh, t, dibuka.rewardId) && { mati: true, ket: "Penuh" }),
+                      }))}
+                  />
+                )}
+                <Input label={kelas || voucher || ambil ? "Catatan untuk kreator" : barang ? "Nomor resi" : "Kode atau info untuk kreator"} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
                 {gagal && <Notice type="error">{gagal}</Notice>}
                 <div className="flex flex-col sm:flex-row-reverse gap-2.5">
                   <Button size="lg" className="flex-1" onClick={() => kerjakan(lanjut.ke)} isLoading={sibuk}>

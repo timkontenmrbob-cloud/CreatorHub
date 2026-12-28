@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
 import { Avatar } from "@/components/ui/avatar";
 import { I3 } from "@/components/ui/i3";
-import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { LogOut, User, Settings, Shield } from "lucide-react";
 import { fetchWalletSummary } from "@/lib/supabase/wallet";
@@ -120,8 +119,8 @@ export function DashboardHeader({ homeHref, role }: DashboardHeaderProps) {
 
   return (
     <header className="sticky top-0 z-20 bg-bg-main/90 backdrop-blur-md px-4 lg:px-7 py-3 flex items-center gap-2.5 w-full max-w-[1320px] mx-auto print:hidden">
-      <Link href={homeHref} className="lg:hidden mr-auto" aria-label="Mr.BOB Creator Hub">
-        <Logo height={52} />
+      <Link href={homeHref} className="lg:hidden mr-auto min-h-11 flex items-center text-xl font-extrabold tracking-tight whitespace-nowrap">
+        Creator Hub
       </Link>
       <span className="hidden lg:block mr-auto" />
 

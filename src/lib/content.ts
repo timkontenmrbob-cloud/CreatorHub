@@ -24,6 +24,7 @@ export const IKON_PILIHAN = [
   "coin",
   "wrapped_gift",
   "graduation_cap",
+  "mobile_phone",
   "video_camera",
   "clapper_board",
   "tshirt",

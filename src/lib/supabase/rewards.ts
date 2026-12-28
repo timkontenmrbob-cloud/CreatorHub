@@ -4,6 +4,7 @@ import {
   Reward,
   Redemption,
   RedemptionStatus,
+  RewardType,
   OFFICIAL_REWARDS,
 } from "../types/reward";
 
@@ -97,6 +98,11 @@ export async function fetchRewardsCatalog(): Promise<Reward[]> {
 export async function fetchRewardDetail(rewardId: string): Promise<Reward | null> {
   const catalog = await fetchRewardsCatalog();
   return catalog.find((r) => r.id === rewardId) || null;
+}
+
+/** Voucher langsung bisa dipakai begitu ditukar, jadi tidak pernah menunggu admin. */
+function statusTampil(status: RedemptionStatus, jenis?: RewardType): RedemptionStatus {
+  return jenis === "voucher" && (status === "pending" || status === "processing") ? "ready" : status;
 }
 
 class RedemptionRejected extends Error {}
@@ -352,7 +358,7 @@ export async function fetchCreatorRedemptions(creatorId: string): Promise<Redemp
           rewardId: row.reward_id,
           requiredPointsSnapshot: row.required_points_snapshot,
           rewardNameSnapshot: row.reward_name_snapshot,
-          status: row.status as RedemptionStatus,
+          status: statusTampil(row.status as RedemptionStatus, rewardInfo?.rewardType),
           requestedAt: row.requested_at,
           processedAt: row.processed_at,
           processedBy: row.processed_by,
@@ -432,7 +438,7 @@ export async function fetchAdminRedemptions(statusFilter?: string): Promise<Rede
           rewardId: row.reward_id,
           requiredPointsSnapshot: row.required_points_snapshot,
           rewardNameSnapshot: row.reward_name_snapshot,
-          status: row.status as RedemptionStatus,
+          status: statusTampil(row.status as RedemptionStatus, rewardInfo?.rewardType),
           requestedAt: row.requested_at,
           processedAt: row.processed_at,
           processedBy: row.processed_by,
@@ -457,7 +463,7 @@ export async function fetchAdminRedemptions(statusFilter?: string): Promise<Rede
       }
       saveStoredRedemptions(inMemoryRedemptions);
 
-      return mapped;
+      return statusFilter && statusFilter !== "all" ? mapped.filter((r) => r.status === statusFilter) : mapped;
     }
   } catch (err) {
     console.warn("fetchAdminRedemptions falling back:", err);

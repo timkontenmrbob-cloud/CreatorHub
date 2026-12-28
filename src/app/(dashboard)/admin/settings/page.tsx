@@ -6,7 +6,7 @@ const ATURAN = [
   { ikon: "coin", judul: "1.000 views = 10 poin", isi: "Dibulatkan ke bawah" },
   { ikon: "hourglass_not_done", judul: "Video dikirim maksimal 30 hari", isi: "Hari posting dihitung hari ke-1, sampai 23:59 WIB" },
   { ikon: "wrapped_gift", judul: "Poin berlaku 6 bulan", isi: "Yang paling cepat hangus dipakai duluan" },
-  { ikon: "video_camera", judul: "TikTok dan Instagram Reels", isi: "Satu video hanya bisa dikirim sekali" },
+  { ikon: "mobile_phone", judul: "TikTok dan Instagram Reels", isi: "Satu video hanya bisa dikirim sekali" },
   { ikon: "page_facing_up", judul: "Screenshot maksimal 5 MB", isi: "JPG, PNG, atau WEBP" },
 ];
 
