@@ -193,9 +193,6 @@ export default function CreatorSettingsPage() {
         <h2 className="text-2xl font-bold text-text-primary tracking-tight">
           Profil & Pengaturan Akun
         </h2>
-        <p className="text-xs sm:text-sm text-text-secondary mt-1">
-          Kelola informasi identitas creator dan kontak pengiriman reward.
-        </p>
       </div>
 
       <SettingsForm

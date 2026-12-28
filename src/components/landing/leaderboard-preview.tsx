@@ -3,9 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { formatPoints, formatViews } from "@/lib/utils";
-import { Eye, Trophy, Sparkles } from "lucide-react";
+import { Eye, Sparkles } from "lucide-react";
 import {
   fetchLeaderboardCreators,
   fetchLeaderboardVideos,
@@ -56,18 +55,6 @@ export function LeaderboardPreview() {
     <section id="leaderboard" className="py-20 sm:py-24 bg-bg-main">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mx-auto text-center mb-12 space-y-3">
-          <div className="inline-flex items-center gap-2">
-            <Badge variant="brand" size="sm" className="font-semibold gap-1">
-              <Trophy className="w-3 h-3 text-brand-blue" />
-              <span>Papan Peringkat</span>
-            </Badge>
-            {period && (
-              <span className="text-[11px] font-mono text-text-secondary bg-card-surface px-2.5 py-1 rounded-full border border-border-subtle">
-                {period.label}
-              </span>
-            )}
-          </div>
-
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text-primary">
             Kreator & Konten Terpopuler
           </h2>
@@ -75,8 +62,9 @@ export function LeaderboardPreview() {
           {/* Dynamic subheading per specification */}
           <p className="text-sm sm:text-base text-text-secondary leading-relaxed transition-all duration-200">
             {activeTab === "creators"
-              ? "Apresiasi untuk kreator dengan performa terbaik selama 3 bulan terakhir."
-              : "Video di bawah ini bisa jadi referensimu untuk melihat gaya konten yang berpotensi mendapat views besar."}
+              ? "Kreator terbaik 3 bulan terakhir."
+              : "Video dengan views tertinggi. Cocok jadi inspirasi."}
+            {period && <span className="block text-xs text-text-secondary/70 mt-1">{period.label}</span>}
           </p>
 
           {/* Tab Selector */}

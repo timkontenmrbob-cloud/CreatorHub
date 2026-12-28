@@ -20,8 +20,8 @@ export function LandingNavbar() {
 
   const navLinks = [
     { label: "Cara Kerja", href: "#how-it-works" },
-    { label: "Konversi Poin", href: "#points-calc" },
-    { label: "Katalog Hadiah", href: "#rewards" },
+    { label: "Hitung Poin", href: "#points-calc" },
+    { label: "Hadiah", href: "#rewards" },
     { label: "Leaderboard", href: "#leaderboard" },
     { label: "FAQ", href: "#faq" },
   ];
@@ -77,7 +77,7 @@ export function LandingNavbar() {
               </Link>
               <Link href="/register">
                 <Button variant="primary" size="sm" className="shadow-sm">
-                  Gabung Creator
+                  Gabung Gratis
                 </Button>
               </Link>
             </div>
@@ -143,7 +143,7 @@ export function LandingNavbar() {
                 </Link>
                 <Link href="/register" onClick={() => setMobileMenuOpen(false)}>
                   <Button variant="primary" className="w-full">
-                    Gabung Sebagai Creator
+                    Gabung Gratis
                   </Button>
                 </Link>
               </>

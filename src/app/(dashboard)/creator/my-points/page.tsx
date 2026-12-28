@@ -162,11 +162,8 @@ export default function MyPointsPage() {
             </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
-            Poin & Mutasi
+            Poin Saya
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Pantau saldo aktif, jadwal kedaluwarsa 6 bulan, dan riwayat buku besar transaksimu.
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -266,7 +263,7 @@ export default function MyPointsPage() {
         <EmptyState
           icon={Coins}
           title="Belum ada poin nih"
-          description="Yuk, mulai kumpulkan poin dari konten pertamamu! Buat video TikTok atau Reels tentang Mr.BOB dan kumpulkan ribuan views."
+          description="Poin muncul di sini setelah videomu disetujui."
           actionLabel="Submit Video Sekarang"
           onAction={() => router.push("/creator/submit")}
         />

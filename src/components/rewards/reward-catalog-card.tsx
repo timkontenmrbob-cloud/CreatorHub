@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Card } from "@/components/ui/card";
 import type { Reward } from "@/lib/types/reward";
 import { formatPoints } from "@/lib/utils";
+import { RewardIcon } from "@/components/rewards/reward-icon";
 
 interface RewardCatalogCardProps {
   reward: Reward;
@@ -26,7 +27,7 @@ export function RewardCatalogCard({ reward, onOpenDetail, variant = "preview" }:
         className={`flex h-full w-full min-w-0 gap-3 p-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-blue ${isShopCard ? "items-center" : "items-stretch"}`}
       >
         <div className="relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl border border-border-subtle bg-card-elevated sm:h-20 sm:w-20">
-          {reward.image && !imageFailed && (
+          {reward.image && !imageFailed ? (
             <Image
               src={reward.image}
               alt={reward.name}
@@ -35,6 +36,10 @@ export function RewardCatalogCard({ reward, onOpenDetail, variant = "preview" }:
               className="object-cover"
               onError={() => setImageFailed(true)}
             />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-brand-blue">
+              <RewardIcon category={reward.category} className="h-7 w-7" />
+            </div>
           )}
         </div>
 

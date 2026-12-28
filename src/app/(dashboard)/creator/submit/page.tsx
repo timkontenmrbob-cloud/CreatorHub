@@ -16,7 +16,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Film,
   Clock,
   AlertTriangle,
   CheckCircle2,
@@ -24,7 +23,6 @@ import {
   X,
   FileText,
   Sparkles,
-  Lock,
   ChevronLeft,
 } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
@@ -155,7 +153,7 @@ function SubmitContentForm() {
     if (feedback?.type === "error") setFeedback(null);
 
     const norm = normalizeVideoUrl(val);
-    if (norm.isValid && norm.data && !platform) {
+    if (norm.isValid && norm.data) {
       setPlatform(norm.data.platform);
     }
   };
@@ -321,12 +319,12 @@ function SubmitContentForm() {
     }
 
     if (!platform) {
-      setFeedback({ type: "error", message: "Harap pilih platform video (TikTok atau Instagram Reels)." });
+      setFeedback({ type: "error", message: "Pilih platform dulu." });
       return;
     }
 
     if (!videoUrl.trim()) {
-      setFeedback({ type: "error", message: "Harap masukkan tautan video TikTok atau Instagram Reels." });
+      setFeedback({ type: "error", message: "Tempel link video dulu." });
       return;
     }
 
@@ -339,7 +337,7 @@ function SubmitContentForm() {
     }
 
     if (!postingDate) {
-      setFeedback({ type: "error", message: "Harap pilih tanggal publikasi video." });
+      setFeedback({ type: "error", message: "Isi tanggal posting dulu." });
       return;
     }
 
@@ -359,14 +357,14 @@ function SubmitContentForm() {
     }
 
     if (numViews <= 0) {
-      setFeedback({ type: "error", message: "Jumlah views harus lebih besar dari 0." });
+      setFeedback({ type: "error", message: "Isi jumlah views dulu." });
       return;
     }
 
     if (!evidenceFile) {
       setFeedback({
         type: "error",
-        message: "Wajib mengunggah 1 screenshot analitik insight views sebelum submit.",
+        message: "Upload screenshot insight views dulu.",
       });
       return;
     }
@@ -374,7 +372,7 @@ function SubmitContentForm() {
     if (!confirmedTerms) {
       setFeedback({
         type: "error",
-        message: "Pernyataan keaslian data wajib disetujui sebelum mengirim pengajuan.",
+        message: "Centang pernyataan di atas dulu.",
       });
       return;
     }
@@ -506,10 +504,6 @@ function SubmitContentForm() {
       {/* Page Header */}
       <div className="pb-2 border-b border-border-subtle/60">
         <div className="flex items-center gap-2 mb-1">
-          <Badge variant="brand" size="sm">
-            <Film className="w-3 h-3" />
-            Pengajuan Video
-          </Badge>
           {activeDraftId && (
             <Badge variant="neutral" size="sm">
               Mode Edit Draft
@@ -517,10 +511,10 @@ function SubmitContentForm() {
           )}
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
-          Submit Konten Baru
+          Submit Video
         </h1>
         <p className="text-xs sm:text-sm text-text-secondary mt-1">
-          Ajukan video TikTok atau IG Reels seputar Mr.BOB. Video hanya dapat diajukan satu kali dalam kurun 30 hari sejak publikasi.
+          Maksimal 30 hari setelah posting. Tiap video hanya sekali.
         </p>
       </div>
 
@@ -566,39 +560,34 @@ function SubmitContentForm() {
         </div>
       )}
 
-      {/* General Feedback Alert */}
-      {feedback && (
-        <div
-          className={`p-4 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
-            feedback.type === "success"
-              ? "bg-status-success/15 border-status-success/30 text-status-success"
-              : "bg-status-error/15 border-status-error/30 text-status-error"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {feedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-            ) : (
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-            )}
-            <span className="leading-relaxed">{feedback.message}</span>
-          </div>
-          <button
-            onClick={() => setFeedback(null)}
-            className="text-text-secondary hover:text-text-primary font-bold ml-2"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
       {/* Main Submission Form */}
       <Card className="p-6 sm:p-8 bg-card-surface border-border-subtle shadow-xl space-y-6">
         <form onSubmit={handleTriggerSubmit} className="space-y-6">
+          {/* Step 2: Video URL */}
+          <div className="space-y-1.5">
+            <Input
+              ref={urlInputRef}
+              label="1. Link Video"
+              value={videoUrl}
+              onChange={(e) => handleUrlChange(e.target.value)}
+              placeholder="Tempel link TikTok atau Instagram Reels"
+              required
+            />
+            {urlValidation && (
+              <p
+                className={`text-[11px] ${
+                  urlValidation.isValid ? "text-status-success" : "text-status-error"
+                }`}
+              >
+                {urlValidation.isValid ? "✓ Link valid" : urlValidation.error}
+              </p>
+            )}
+          </div>
+
           {/* Step 1: Platform Selection (Unselected by default) */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider">
-              1. Pilih Platform Video
+              2. Platform <span className="normal-case font-normal tracking-normal text-text-secondary/70">(terdeteksi otomatis dari link)</span>
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -625,43 +614,13 @@ function SubmitContentForm() {
                 <span>Instagram Reels</span>
               </button>
             </div>
-            {!platform && (
-              <p className="text-[11px] text-text-secondary/70">
-                Pilih platform tempat video diunggah.
-              </p>
-            )}
-          </div>
-
-          {/* Step 2: Video URL */}
-          <div className="space-y-1.5">
-            <Input
-              ref={urlInputRef}
-              label="2. Tautan Video (URL)"
-              value={videoUrl}
-              onChange={(e) => handleUrlChange(e.target.value)}
-              placeholder={
-                platform === "instagram"
-                  ? "https://www.instagram.com/reel/Cxxxxxxxxx/..."
-                  : "https://www.tiktok.com/@username/video/1234567890..."
-              }
-              required
-            />
-            {urlValidation && (
-              <p
-                className={`text-[11px] ${
-                  urlValidation.isValid ? "text-status-success" : "text-status-error"
-                }`}
-              >
-                {urlValidation.isValid ? "✓ Format URL video valid" : urlValidation.error}
-              </p>
-            )}
           </div>
 
           {/* Step 3: Posting Date & Smart Submission Reminder */}
           <div className="space-y-3">
             <div>
               <Input
-                label="3. Tanggal Publikasi Video (Posting Date)"
+                label="3. Tanggal Posting"
                 type="date"
                 max={todayStr}
                 value={postingDate}
@@ -671,9 +630,6 @@ function SubmitContentForm() {
                 }}
                 required
               />
-              <span className="text-[10px] text-text-secondary/70">
-                Wajib diisi sesuai tanggal posting asli di aplikasi TikTok / Instagram (Zona Waktu WIB).
-              </span>
             </div>
 
             {/* Smart Submission Reminder Card */}
@@ -690,8 +646,7 @@ function SubmitContentForm() {
                 <div className="flex items-center gap-2.5">
                   <Clock className="w-4 h-4 shrink-0" />
                   <div>
-                    <span className="font-bold block sm:inline">Smart Reminder: </span>
-                    <span>{windowInfo.message}</span>
+                                        <span>{windowInfo.message}</span>
                   </div>
                 </div>
 
@@ -708,7 +663,7 @@ function SubmitContentForm() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border-subtle/50">
             <div>
               <Input
-                label="4. Jumlah Tayangan Saat Ini (Views)"
+                label="4. Jumlah Views Sekarang"
                 type="number"
                 min="1"
                 value={currentViews}
@@ -719,9 +674,6 @@ function SubmitContentForm() {
                 placeholder="Contoh: 15400"
                 required
               />
-              <span className="text-[10px] text-text-secondary/70">
-                Formula resmi: 1.000 Views = 10 Poin.
-              </span>
             </div>
 
             <div className="p-4 rounded-2xl bg-card-elevated border border-border-subtle flex flex-col justify-between">
@@ -730,9 +682,6 @@ function SubmitContentForm() {
                   <Sparkles className="w-3.5 h-3.5 text-brand-blue" />
                   Estimasi Poin
                 </span>
-                <Badge variant="brand" size="sm">
-                  Provisional
-                </Badge>
               </div>
 
               <div className="my-1">
@@ -743,7 +692,7 @@ function SubmitContentForm() {
               </div>
 
               <p className="text-[10px] text-text-secondary/80 leading-tight">
-                Poin resmi akan diterbitkan ke dompet setelah diverifikasi admin.
+                Final setelah dicek admin
               </p>
             </div>
           </div>
@@ -752,11 +701,8 @@ function SubmitContentForm() {
           <div className="space-y-3 pt-2 border-t border-border-subtle/50">
             <div>
               <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                5. Upload Bukti Screenshot Analitik Views
+                5. Screenshot Insight Views
               </label>
-              <p className="text-xs text-text-secondary">
-                Sertakan 1 tangkapan layar (screenshot) insight analitik video yang menampilkan total views secara jelas.
-              </p>
             </div>
 
             <input
@@ -769,17 +715,25 @@ function SubmitContentForm() {
 
             {!evidencePreview ? (
               <div
+                role="button"
+                tabIndex={0}
                 onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
                 className="p-8 rounded-2xl border-2 border-dashed border-border-subtle hover:border-brand-blue/60 bg-card-elevated/40 hover:bg-card-elevated transition-all cursor-pointer flex flex-col items-center justify-center text-center group"
               >
                 <div className="p-3 rounded-full bg-brand-blue/10 text-brand-blue group-hover:scale-110 transition-transform mb-3">
                   <UploadCloud className="w-6 h-6" />
                 </div>
                 <p className="text-xs font-bold text-text-primary">
-                  Klik untuk pilih file screenshot
+                  Pilih screenshot
                 </p>
                 <p className="text-[11px] text-text-secondary mt-1">
-                  Format JPG, PNG, atau WEBP (Maksimal 5 MB)
+                  JPG, PNG, WEBP • maks 5 MB
                 </p>
               </div>
             ) : (
@@ -826,7 +780,7 @@ function SubmitContentForm() {
           </div>
 
           {/* Mandatory Agreement Checkbox */}
-          <div className="p-4 rounded-2xl bg-card-elevated/50 border border-border-subtle space-y-3 pt-3">
+          <div className="p-4 rounded-2xl bg-card-elevated/50 border border-border-subtle">
             <div className="flex items-start gap-2.5">
               <input
                 type="checkbox"
@@ -836,16 +790,39 @@ function SubmitContentForm() {
                 className="mt-0.5 rounded border-border-subtle bg-card-surface text-brand-blue focus:ring-brand-blue cursor-pointer"
               />
               <label htmlFor="confirm-terms" className="text-xs text-text-secondary cursor-pointer leading-relaxed">
-                Saya menyatakan bahwa konten ini merupakan karya saya, data views yang dikirimkan akurat sesuai bukti insight, dan saya memahami bahwa video yang sudah diajukan tidak dapat disubmit ulang.
+                Video ini karya saya dan jumlah views sesuai screenshot. Saya paham video hanya bisa disubmit sekali.
               </label>
             </div>
 
-            <div className="flex items-center gap-1.5 text-[11px] text-text-secondary/70 pl-6">
-              <Lock className="w-3.5 h-3.5 text-brand-blue" />
-              <span>Satu video hanya dapat diajukan satu kali ke Mr.BOB Creator Hub.</span>
-            </div>
           </div>
 
+            {/* General Feedback Alert */}
+            {feedback && (
+              <div
+                className={`p-4 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
+                  feedback.type === "success"
+                    ? "bg-status-success/15 border-status-success/30 text-status-success"
+                    : "bg-status-error/15 border-status-error/30 text-status-error"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  {feedback.type === "success" ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span className="leading-relaxed">{feedback.message}</span>
+                </div>
+                <button
+                type="button"
+                aria-label="Tutup pesan"
+                  onClick={() => setFeedback(null)}
+                  className="text-text-secondary hover:text-text-primary font-bold ml-2"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
           {/* Action Buttons: Simpan Draft & Submit Sekarang */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border-subtle/60">
             <Button
@@ -864,21 +841,11 @@ function SubmitContentForm() {
               type="submit"
               variant="primary"
               size="lg"
-              disabled={
-                submitting ||
-                savingDraft ||
-                !confirmedTerms ||
-                !platform ||
-                !videoUrl.trim() ||
-                !postingDate ||
-                !evidenceFile ||
-                numViews <= 0 ||
-                !windowInfo?.isValid
-              }
+              disabled={submitting || savingDraft}
               className="gap-2 w-full sm:w-auto text-xs shadow-lg shadow-brand-blue/30"
             >
               <UploadCloud className={`w-4 h-4 ${submitting ? "animate-spin" : ""}`} />
-              <span>{submitting ? "Mengunggah & Mengirim..." : "Kirim Pengajuan Video"}</span>
+              <span>{submitting ? "Mengirim..." : "Kirim Video"}</span>
             </Button>
           </div>
         </form>
@@ -890,7 +857,7 @@ function SubmitContentForm() {
         onClose={() => {
           if (!submitting && !savingDraft) setShowDecisionModal(false);
         }}
-        title="Yakin mau submit sekarang?"
+        title="Kirim sekarang?"
         className="max-w-md"
       >
         <div className="space-y-4 pt-1">
@@ -898,19 +865,19 @@ function SubmitContentForm() {
             <div className="flex items-center gap-2 text-status-warning text-xs font-bold">
               <Clock className="w-4 h-4 shrink-0" />
               <span>
-                Kontenmu masih punya {windowInfo?.daysRemaining} hari untuk mengumpulkan lebih banyak views!
+                Masih ada {windowInfo?.daysRemaining} hari untuk menambah views.
               </span>
             </div>
             <p className="text-xs text-text-secondary leading-relaxed">
-              Kalau submit sekarang, jumlah views ({formatViews(numViews)} views ={" "}
-              <span className="text-brand-blue font-bold">{formatPoints(estimatedPoints)} Poin</span>) akan{" "}
-              <strong>dikunci</strong> dan tidak bisa diperbarui lagi.
+              {formatViews(numViews)} views ={" "}
+              <span className="text-brand-blue font-bold">{formatPoints(estimatedPoints)} Poin</span> akan{" "}
+              <strong>dikunci</strong> dan tidak bisa diubah.
             </p>
           </div>
 
           {windowInfo && (
             <div className="text-xs text-text-secondary bg-card-elevated p-3 rounded-xl border border-border-subtle flex items-center justify-between">
-              <span>Batas Akhir Pengajuan:</span>
+              <span>Batas submit:</span>
               <span className="font-bold text-text-primary">
                 {formatDate(windowInfo.deadlineWib)} pukul 23:59 WIB
               </span>
@@ -926,7 +893,7 @@ function SubmitContentForm() {
               disabled={submitting || savingDraft}
               className="w-full text-xs shadow-lg shadow-brand-blue/30 justify-center"
             >
-              {submitting ? "Mengunggah & Mengirim..." : "Submit Sekarang"}
+              {submitting ? "Mengirim..." : "Ya, Kirim Sekarang"}
             </Button>
 
             <Button
@@ -937,7 +904,7 @@ function SubmitContentForm() {
               disabled={submitting || savingDraft}
               className="w-full text-xs justify-center"
             >
-              {savingDraft ? "Menyimpan Draft..." : "Simpan Draft & Submit Nanti"}
+              {savingDraft ? "Menyimpan..." : "Simpan Draft, Kirim Nanti"}
             </Button>
 
             <button
@@ -946,7 +913,7 @@ function SubmitContentForm() {
               disabled={submitting || savingDraft}
               className="text-xs text-text-secondary hover:text-text-primary text-center py-1 mt-1 cursor-pointer transition-colors"
             >
-              Batal & Kembali ke Formulir
+              Batal
             </button>
           </div>
         </div>

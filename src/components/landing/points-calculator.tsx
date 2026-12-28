@@ -24,14 +24,11 @@ export function PointsCalculator() {
     <section id="points-calc" className="py-20 sm:py-24 bg-bg-main">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mx-auto text-center mb-14 space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand-blue">
-            Kalkulator Poin
-          </p>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text-primary">
-            Hitung Potensi Poin Videomu
+            Berapa Poin dari Videomu?
           </h2>
           <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
-            Rumus resmi: <strong className="text-text-primary">1.000 verified views = 10 Poin</strong>. Geser slider untuk melihat estimasi poin dan reward yang bisa kamu klaim.
+            <strong className="text-text-primary">1.000 views = 10 Poin</strong>. Geser untuk coba.
           </p>
         </div>
 
@@ -85,16 +82,13 @@ export function PointsCalculator() {
                     </span>
                     <span className="text-base font-bold text-brand-blue">Poin</span>
                   </div>
-                  <p className="text-[11px] text-text-secondary/80">
-                    Poin resmi diterbitkan setelah review admin.
-                  </p>
                 </div>
 
                 {/* Recommended Reward */}
                 <div className="p-4 rounded-xl bg-card-surface border border-border-subtle/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 text-xs text-brand-blue font-medium">
                     <Gift className="w-3.5 h-3.5" />
-                    <span>Rekomendasi Hadiah</span>
+                    <span>Bisa ditukar dengan</span>
                   </div>
                   {topReward ? (
                     <div>

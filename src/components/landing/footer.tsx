@@ -16,7 +16,7 @@ export function LandingFooter() {
             </Link>
 
             <p className="text-xs text-text-secondary leading-relaxed max-w-sm pt-1">
-              Platform rewards konten kreator resmi Mr.BOB Kampung Inggris. Bikin video seru TikTok & Reels, kumpulkan poin dari views terverifikasi, dan klaim merchandise serta beasiswa program kelas bagi member.
+              Program reward kreator resmi Mr.BOB Kampung Inggris.
             </p>
 
             <div className="space-y-2 text-xs text-text-secondary pt-2">
@@ -90,11 +90,6 @@ export function LandingFooter() {
               <li>
                 <Link href="/creator/dashboard" className="hover:text-text-primary transition-colors">
                   Creator Dashboard
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/dashboard" className="hover:text-text-primary transition-colors">
-                  Admin Portal
                 </Link>
               </li>
             </ul>

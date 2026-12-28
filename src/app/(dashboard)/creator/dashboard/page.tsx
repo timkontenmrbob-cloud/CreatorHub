@@ -25,13 +25,10 @@ import {
   Film,
   PlusCircle,
   Sparkles,
-  ArrowRight,
   Clock,
   Gift,
-  AlertCircle,
   CheckCircle2,
   AlertTriangle,
-  ShieldCheck,
   ExternalLink,
   XCircle,
 } from "lucide-react";
@@ -41,6 +38,7 @@ export default function CreatorDashboardPage() {
   const router = useRouter();
   const { user } = useAuth();
 
+  const [now] = useState(() => Date.now());
   const [wallet, setWallet] = useState<WalletSummary | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [recentRedemptions, setRecentRedemptions] = useState<Redemption[]>([]);
@@ -99,9 +97,16 @@ export default function CreatorDashboardPage() {
   const daysUntilExp = nearestExpDate ? getDaysUntilExpiration(nearestExpDate) : null;
 
   // Most recent approved submission for notification
-  const recentApprovedSub = submissions.find((s) => s.status === "approved");
+  const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+  const recentApprovedSub = submissions.find(
+    (s) =>
+      s.status === "approved" &&
+      !!s.reviewedAt &&
+      now - new Date(s.reviewedAt).getTime() < SEVEN_DAYS
+  );
   const revisionRequiredSub = submissions.find((s) => s.status === "requires_revision");
-  const latestRedemption = recentRedemptions.length > 0 ? recentRedemptions[0] : null;
+  const latestRedemption =
+    recentRedemptions.find((r) => ["pending", "processing", "ready"].includes(r.status)) ?? null;
 
   // Dynamic next target reward from official 13 catalog items
   const sortedRewards = [...OFFICIAL_REWARDS].sort((a, b) => a.requiredPoin - b.requiredPoin);
@@ -116,20 +121,11 @@ export default function CreatorDashboardPage() {
   return (
     <div className="space-y-8">
       {/* Welcome Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 sm:p-8 rounded-[20px] bg-gradient-to-r from-card-surface via-card-surface to-card-elevated border border-border-subtle relative overflow-hidden shadow-xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 sm:p-8 rounded-[20px] bg-card-surface border border-border-subtle">
         <div className="relative z-10 space-y-1">
-          <div className="flex items-center gap-2 mb-1">
-            <Badge variant="brand" size="sm">
-              <Sparkles className="w-3 h-3" />
-              Creator Dashboard
-            </Badge>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
-            Halo, {user?.displayName || "Creator"}! 👋
+            Halo, {user?.displayName || "Creator"}
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary max-w-xl leading-relaxed">
-            Selamat datang di Mr.BOB Creator Hub. Post video TikTok & IG Reels seputar keseruan di Mr.BOB, kumpulkan views, dan tukarkan reward favoritmu!
-          </p>
         </div>
 
         <div className="relative z-10 shrink-0">
@@ -140,13 +136,11 @@ export default function CreatorDashboardPage() {
               className="w-full sm:w-auto shadow-lg shadow-brand-blue/30 gap-2"
             >
               <PlusCircle className="w-5 h-5" />
-              <span>Submit Konten Baru</span>
+              <span>Submit Video</span>
             </Button>
           </Link>
         </div>
 
-        {/* Ambient subtle background glow */}
-        <div className="absolute right-0 top-0 w-80 h-full bg-brand-blue/5 blur-2xl pointer-events-none" />
       </div>
 
       {/* Verification Success Notification Banner */}
@@ -159,22 +153,19 @@ export default function CreatorDashboardPage() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold text-text-primary">
-                  Kontenmu berhasil diverifikasi!
+                  Video disetujui
                 </span>
                 <Badge variant="success" size="sm">
                   +{formatPoints(recentApprovedSub.approvedPoints || 0)} Poin
                 </Badge>
               </div>
-              <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
-                Kamu mendapatkan <strong>{formatPoints(recentApprovedSub.approvedPoints || 0)} Poin</strong> dari video {recentApprovedSub.platform === "tiktok" ? "TikTok" : "Instagram Reels"} yang sudah disetujui.
-              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <Link href="/creator/my-points">
               <Button variant="primary" size="sm" className="text-xs shadow-md shadow-brand-blue/20">
-                Buka Dompet Poin →
+                Lihat Poin
               </Button>
             </Link>
           </div>
@@ -190,10 +181,10 @@ export default function CreatorDashboardPage() {
             </div>
             <div>
               <span className="text-sm font-bold text-text-primary block">
-                Perlu Bukti Tambahan dari Admin
+                Perlu bukti tambahan
               </span>
               <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
-                Admin meminta bukti insight analitik tambahan untuk salah satu video yang kamu ajukan.
+                Admin minta screenshot tambahan untuk salah satu videomu.
               </p>
             </div>
           </div>
@@ -201,7 +192,7 @@ export default function CreatorDashboardPage() {
           <div className="flex items-center gap-2 shrink-0">
             <Link href="/creator/my-contents">
               <Button variant="secondary" size="sm" className="text-xs">
-                Upload Bukti Sekarang →
+                Upload Bukti
               </Button>
             </Link>
           </div>
@@ -246,7 +237,7 @@ export default function CreatorDashboardPage() {
                   ? "Hadiahmu telah selesai diproses oleh tim Mr.BOB."
                   : latestRedemption.status === "rejected"
                   ? "Klaim reward dibatalkan dan poin telah dikembalikan ke dompetmu."
-                  : "Poinmu sudah digunakan dan hadiah sedang menunggu proses dari tim Mr.BOB."}
+                  : "Sedang diproses tim Mr.BOB."}
               </p>
             </div>
           </div>
@@ -254,7 +245,7 @@ export default function CreatorDashboardPage() {
           <div className="flex items-center gap-2 shrink-0">
             <Link href="/creator/my-rewards">
               <Button variant="secondary" size="sm" className="text-xs">
-                Detail Hadiah Saya →
+                Lihat Detail
               </Button>
             </Link>
           </div>
@@ -283,7 +274,7 @@ export default function CreatorDashboardPage() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold text-text-primary">
-                  Poin yang Akan Kadaluarsa
+                  Poin akan kedaluwarsa
                 </span>
                 <Badge
                   variant={daysUntilExp !== null && daysUntilExp <= 7 ? "error" : "warning"}
@@ -297,7 +288,7 @@ export default function CreatorDashboardPage() {
                 </Badge>
               </div>
               <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
-                Kamu memiliki <strong>{formatPoints(expiringSoonPoin)} Poin</strong> yang masa berlakunya akan berakhir. Poin yang masa berlakunya lebih dekat akan digunakan lebih dulu saat kamu menukar hadiah. Gunakan sebelum hangus!
+                <strong>{formatPoints(expiringSoonPoin)} Poin</strong> akan hangus. Pakai sebelum kedaluwarsa.
               </p>
             </div>
           </div>
@@ -324,206 +315,76 @@ export default function CreatorDashboardPage() {
       {/* 4 Statistics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <StatCard
-          title="Saldo Poin Tersedia"
+          title="Poin Tersedia"
           value={formatPoints(availablePoin)}
           unit="Poin"
-          subtitle="Poin kedaluwarsa terdekat digunakan lebih dulu"
           icon={Coins}
           accentColor="blue"
-          badge="Masa Aktif 6 Bulan"
         />
 
         <StatCard
           title="Poin Pending"
           value={formatPoints(pendingPoin)}
           unit="Poin"
-          subtitle="Menunggu verifikasi admin"
+          subtitle="Menunggu dicek admin"
           icon={Hourglass}
           accentColor="yellow"
         />
 
         <StatCard
-          title="Total Views Disetujui"
+          title="Views Disetujui"
           value={formatViews(verifiedViews)}
           unit="Views"
-          subtitle="Dari submission yang lolos review"
           icon={Eye}
           accentColor="green"
         />
 
         <StatCard
-          title="Total Video Diajukan"
+          title="Video Dikirim"
           value={submissionCount}
           unit="Video"
-          subtitle="Submission terkirim"
           icon={Film}
           accentColor="red"
         />
       </div>
 
-      {/* Smart Submission Reminder & Dynamic Target Reward */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Smart Submission Reminder Info Card */}
-        <Card className="lg:col-span-2 p-6 bg-card-surface border-border-subtle flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-brand-blue" />
-                <h3 className="text-sm font-bold text-text-primary uppercase tracking-wider">
-                  Smart Submission Reminder
-                </h3>
-              </div>
-              <Badge variant="brand" size="sm">
-                Aturan 30 Hari
-              </Badge>
-            </div>
-
-            <p className="text-xs text-text-secondary leading-relaxed">
-              Video hanya dapat diajukan dalam kurun <strong>30 hari kalender</strong> sejak tanggal publikasi (Hari publikasi = Hari ke-1). Setelah hari ke-30 berakhir, video tidak lagi memenuhi syarat reward.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="p-3 rounded-xl bg-card-elevated border border-border-subtle text-xs space-y-1">
-                <span className="text-status-success font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> 15–30 Hari
-                </span>
-                <p className="text-[11px] text-text-secondary">
-                  Masih banyak waktu kumpulin views sebelum submit.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-card-elevated border border-border-subtle text-xs space-y-1">
-                <span className="text-status-warning font-semibold flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" /> 4–14 Hari
-                </span>
-                <p className="text-[11px] text-text-secondary">
-                  Waktu submission aktif, siap diajukan atau simpan draft.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-xl bg-card-elevated border border-border-subtle text-xs space-y-1">
-                <span className="text-status-error font-semibold flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5" /> 1–3 Hari
-                </span>
-                <p className="text-[11px] text-text-secondary">
-                  Last Chance! Segera submit sebelum batas waktu berakhir.
-                </p>
-              </div>
-            </div>
+      {/* Next reward target */}
+      <Card className="p-5 bg-card-surface border-border-subtle">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div className="min-w-0">
+            <p className="text-xs text-text-secondary">Target berikutnya</p>
+            <p className="text-sm font-bold text-text-primary truncate">{nextReward.name}</p>
           </div>
-
-          <div className="pt-4 mt-4 border-t border-border-subtle/50 flex items-center justify-between">
-            <span className="text-xs text-text-secondary">
-              Punya video baru yang siap diajukan?
-            </span>
-            <Link href="/creator/submit">
-              <Button variant="secondary" size="sm" className="text-xs">
-                Mulai Submit <ArrowRight className="w-3 h-3 ml-1" />
-              </Button>
-            </Link>
-          </div>
-        </Card>
-
-        {/* Dynamic Next Target Reward Progress */}
-        <Card className="p-6 bg-card-surface border-border-subtle flex flex-col justify-between">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Gift className="w-4 h-4 text-status-warning" />
-                <h3 className="text-sm font-bold text-text-primary uppercase tracking-wider">
-                  Target Reward Terdekat
-                </h3>
-              </div>
-              <Badge variant="warning" size="sm">
-                {nextReward.category}
-              </Badge>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-card-elevated border border-border-subtle space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-text-primary">{nextReward.name}</span>
-                <span className="text-brand-blue font-mono font-bold">
-                  {formatPoints(nextReward.requiredPoin)} Poin
-                </span>
-              </div>
-              <p className="text-[11px] text-text-secondary line-clamp-2">
-                {nextReward.description}
-              </p>
-
-              {/* Dynamic Progress Bar */}
-              <div className="pt-2">
-                <div className="w-full h-2 rounded-full bg-bg-secondary overflow-hidden">
-                  <div
-                    className="h-full bg-brand-blue rounded-full transition-all duration-300"
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-                <div className="flex justify-between text-[10px] text-text-secondary font-mono mt-1">
-                  <span>{formatPoints(availablePoin)} Poin</span>
-                  <span>{formatPoints(nextReward.requiredPoin)} Poin</span>
-                </div>
-                <p className="text-[10px] text-text-secondary/80 mt-1">
-                  {pointsRemaining > 0
-                    ? `Kurang ${formatPoints(pointsRemaining)} Poin lagi untuk menukar reward ini.`
-                    : "Poinmu sudah mencukupi! Hadiah ini siap kamu tukarkan."}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-border-subtle/50 flex flex-col gap-2">
-            <Link href="/creator/reward-shop" className="block w-full">
-              <Button variant="outline" size="sm" className="w-full text-xs">
-                Lihat Semua 13 Hadiah
-              </Button>
-            </Link>
-            <Link href="/creator/my-points" className="block w-full text-center">
-              <span className="text-[11px] text-brand-blue hover:underline">
-                Kelola Dompet Poin & Masa Aktif →
-              </span>
-            </Link>
-          </div>
-        </Card>
-      </div>
-
-      {/* Wallet Health Assurance Card (when no points are expiring soon) */}
-      {expiringSoonPoin === 0 && availablePoin > 0 && (
-        <Card className="p-4 sm:p-5 bg-card-surface border-border-subtle rounded-2xl flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-status-success/10 text-status-success shrink-0">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-text-primary">
-                Masa Aktif Poin Aman
-              </p>
-              <p className="text-[11px] text-text-secondary mt-0.5">
-                Semua {formatPoints(availablePoin)} Poin milikmu masih dalam masa aktif 6 bulan. Poin yang masa berlakunya lebih dekat akan digunakan lebih dulu saat kamu menukar hadiah.
-              </p>
-            </div>
-          </div>
-          <Link href="/creator/my-points" className="shrink-0 hidden sm:inline-block">
-            <Button variant="ghost" size="sm" className="text-xs text-brand-blue">
-              Lihat Dompet Poin
+          <Link href="/creator/reward-shop" className="shrink-0">
+            <Button variant="outline" size="sm" className="text-xs">
+              Lihat Hadiah
             </Button>
           </Link>
-        </Card>
-      )}
+        </div>
+        <div className="w-full h-2 rounded-full bg-bg-secondary overflow-hidden">
+          <div
+            className="h-full bg-brand-blue rounded-full transition-all duration-300"
+            style={{ width: `${progressPercent}%` }}
+          />
+        </div>
+        <p className="text-xs text-text-secondary mt-2">
+          {pointsRemaining > 0
+            ? `${formatPoints(availablePoin)} / ${formatPoints(nextReward.requiredPoin)} Poin · kurang ${formatPoints(pointsRemaining)}`
+            : "Poinmu cukup untuk hadiah ini."}
+        </p>
+      </Card>
 
       {/* Recent Submissions Section with Empty State */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-lg font-bold text-text-primary">
-              Pengajuan Video Terakhir
+              Video Terakhir
             </h3>
-            <p className="text-xs text-text-secondary mt-0.5">
-              Pantau status verifikasi dan poin dari video yang kamu submit.
-            </p>
           </div>
           <Link href="/creator/my-contents">
             <Button variant="ghost" size="sm" className="text-xs text-brand-blue">
-              Lihat Semua Konten
+              Lihat Semua
             </Button>
           </Link>
         </div>
@@ -531,9 +392,9 @@ export default function CreatorDashboardPage() {
         {submissions.length === 0 ? (
           <EmptyState
             icon={Film}
-            title="Belum Ada Video yang Disubmit"
-            description="Kamu belum mengajukan video TikTok atau IG Reels. Mulai buat konten bertema Mr.BOB dan kumpulkan Poin pertamamu!"
-            actionLabel="Submit Video Sekarang"
+            title="Belum ada video"
+            description="Submit video pertamamu untuk mulai dapat poin."
+            actionLabel="Submit Video"
             onAction={() => {
               router.push("/creator/submit");
             }}

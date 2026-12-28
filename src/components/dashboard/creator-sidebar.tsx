@@ -31,27 +31,27 @@ export function CreatorSidebar({ isOpen, onClose }: CreatorSidebarProps) {
       icon: LayoutDashboard,
     },
     {
-      label: "Submit Content",
+      label: "Submit Video",
       href: "/creator/submit",
       icon: UploadCloud,
     },
     {
-      label: "My Contents",
+      label: "Konten Saya",
       href: "/creator/my-contents",
       icon: Film,
     },
     {
-      label: "My Points",
+      label: "Poin Saya",
       href: "/creator/my-points",
       icon: Coins,
     },
     {
-      label: "Reward Shop",
+      label: "Tukar Hadiah",
       href: "/creator/reward-shop",
       icon: Gift,
     },
     {
-      label: "My Rewards",
+      label: "Hadiah Saya",
       href: "/creator/my-rewards",
       icon: Sparkles,
     },
@@ -61,7 +61,7 @@ export function CreatorSidebar({ isOpen, onClose }: CreatorSidebarProps) {
       icon: Trophy,
     },
     {
-      label: "Profile & Settings",
+      label: "Pengaturan",
       href: "/creator/settings",
       icon: Settings,
     },

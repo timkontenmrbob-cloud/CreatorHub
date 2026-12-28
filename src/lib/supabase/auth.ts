@@ -17,23 +17,26 @@ export interface RegisterInput {
 export function mapSupabaseError(error: Error | { message?: string; status?: number }): string {
   const msg = error.message || "";
 
+  if (msg.includes("Email not confirmed")) {
+    return "Email belum dikonfirmasi. Cek inbox kamu.";
+  }
   if (msg.includes("Invalid login credentials")) {
-    return "Email atau kata sandi salah. Silakan coba lagi.";
+    return "Email atau kata sandi salah.";
   }
   if (msg.includes("User already registered") || msg.includes("already registered")) {
-    return "Email ini sudah terdaftar. Silakan login ke akun Anda.";
+    return "Email ini sudah terdaftar. Silakan masuk.";
   }
   if (msg.includes("Password should be at least") || msg.includes("weak_password")) {
-    return "Kata sandi terlalu lemah. Minimal 6 karakter.";
+    return "Kata sandi minimal 8 karakter.";
   }
   if (msg.includes("rate limit") || msg.includes("Email rate limit exceeded")) {
-    return "Terlalu banyak percobaan. Harap tunggu beberapa saat lagi.";
+    return "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.";
   }
   if (msg.includes("invalid format") || msg.includes("Unable to validate email address")) {
     return "Format email tidak valid.";
   }
   if (msg.includes("network") || msg.includes("Failed to fetch")) {
-    return "Koneksi internet bermasalah. Periksa jaringan Anda.";
+    return "Koneksi bermasalah. Cek internet kamu.";
   }
 
   return msg || "Terjadi kesalahan saat memproses permintaan.";
@@ -58,6 +61,8 @@ export async function registerCreator(input: RegisterInput): Promise<{
     email: input.email.trim(),
     password: input.password,
     options: {
+      // Link in the confirmation email comes back to /auth/callback
+      emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : undefined,
       data: {
         full_name: cleanDisplayName,
         display_name: cleanDisplayName,
@@ -159,6 +164,24 @@ export async function signInWithGoogle(redirectTo?: string): Promise<void> {
   }
 }
 
+/** Resend the sign-up confirmation email. */
+export async function resendConfirmation(email: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: email.trim(),
+    options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+  });
+  if (error) throw new Error(mapSupabaseError(error));
+}
+
+/** Set a new password for the signed-in user (after opening the reset link). */
+export async function updatePassword(password: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error(mapSupabaseError(error));
+}
+
 /**
  * Validate Indonesian mobile / WhatsApp phone numbers
  * e.g., 08123456789, +628123456789, 628123456789 (10-14 digits)
@@ -185,7 +208,7 @@ export async function logoutUser(): Promise<void> {
 export async function resetPassword(email: string): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: `${window.location.origin}/login?reset=success`,
+    redirectTo: `${window.location.origin}/auth/callback`,
   });
 
   if (error) {

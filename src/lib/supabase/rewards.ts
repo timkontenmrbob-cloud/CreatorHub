@@ -68,7 +68,8 @@ export async function fetchRewardsCatalog(): Promise<Reward[]> {
         stock: 100, // Kept internal, never shown on cards
         description: row.description,
         isAvailable: row.availability,
-        image: row.image_path,
+        // Ignore old stock placeholder photos; cards fall back to a category icon
+        image: row.image_path && !row.image_path.includes("images.unsplash.com") ? row.image_path : undefined,
         redemptionTerms: row.redemption_terms || undefined,
       }));
     }

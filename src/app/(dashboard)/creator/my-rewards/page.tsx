@@ -110,9 +110,6 @@ export default function MyRewardsPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
             Hadiah Saya
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Pantau status pemrosesan paket merchandise, resi pengiriman, dan aktivasi voucher program belajarmu.
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -160,7 +157,7 @@ export default function MyRewardsPage() {
           icon={Gift}
           title="Belum ada hadiah yang kamu tukarkan."
           description="Yuk, kumpulkan poin dan pilih hadiah favoritmu!"
-          actionLabel="Buka Reward Shop Sekarang"
+          actionLabel="Tukar Hadiah"
           onAction={() => {
             router.push("/creator/reward-shop");
           }}

@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { RewardIcon } from "@/components/rewards/reward-icon";
 import { RewardCatalogCard } from "@/components/rewards/reward-catalog-card";
 import {
   Coins,
@@ -171,11 +172,8 @@ export default function RewardShopPage() {
             </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
-            Reward Shop
+            Tukar Hadiah
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Tukarkan akumulasi poin videomu dengan merchandise official Mr.BOB dan program beasiswa kursus Pare.
-          </p>
         </div>
 
         {/* Creator Available Points Badge */}
@@ -282,9 +280,8 @@ export default function RewardShopPage() {
                     }
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center bg-card-elevated text-text-secondary">
-                    <Gift className="w-12 h-12 text-brand-blue/40 mb-2" />
-                    <span className="text-xs font-semibold">Mr.BOB Kampung Inggris</span>
+                  <div className="w-full h-full flex items-center justify-center bg-card-elevated text-brand-blue/60">
+                    <RewardIcon category={selectedReward.category} className="w-12 h-12" />
                   </div>
                 )}
               </div>
@@ -298,8 +295,7 @@ export default function RewardShopPage() {
                   <span className="text-lg sm:text-xl font-extrabold text-brand-blue font-mono">
                     {formatPoints(selectedReward.requiredPoin)} Poin
                   </span>
-                  <span className="text-xs text-text-secondary font-medium">• Biaya Penukaran</span>
-                </div>
+                                  </div>
               </div>
 
               {/* Balance & Eligibility Evaluation */}

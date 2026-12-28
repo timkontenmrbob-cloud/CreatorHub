@@ -206,11 +206,8 @@ function MyContentsContent() {
             </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
-            Konten & Draft Saya
+            Konten Saya
           </h1>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Pantau status verifikasi, riwayat pengajuan video, dan draft yang belum selesai.
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -287,7 +284,7 @@ function MyContentsContent() {
             <EmptyState
               icon={Film}
               title="Belum ada video yang diajukan"
-              description="Kamu belum mengajukan video TikTok atau IG Reels. Mulai buat konten bertema Mr.BOB dan kumpulkan poin pertamamu!"
+              description="Submit video pertamamu untuk mulai dapat poin."
               actionLabel="Submit Video Sekarang"
               onAction={() => router.push("/creator/submit")}
             />
@@ -444,7 +441,7 @@ function MyContentsContent() {
             <EmptyState
               icon={FileText}
               title="Tidak ada draft tersimpan"
-              description="Kamu belum menyimpan draft pengajuan. Gunakan tombol 'Simpan Draft' di formulir submit jika ingin melanjutkan pengajuan nanti."
+              description="Draft yang kamu simpan akan muncul di sini."
               actionLabel="Buat Draft Baru"
               onAction={() => router.push("/creator/submit")}
             />

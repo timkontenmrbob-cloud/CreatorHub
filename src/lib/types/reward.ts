@@ -79,7 +79,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     stock: 500,
     description: "Gantungan kunci eksklusif bertema Mr.BOB Kampung Inggris.",
     isAvailable: true,
-    image: "https://images.unsplash.com/photo-1614036417651-efe5912149d8?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Dapat diambil langsung di kantor Mr.BOB Pare atau dikirimkan ke alamat creator.",
   },
   {
@@ -91,7 +90,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     stock: 250,
     description: "Buku catatan spiral premium Mr.BOB untuk mencatat vocab & materi.",
     isAvailable: true,
-    image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Buku catatan spiral A5 bergaris Mr.BOB. Pengiriman via ekspedisi atau pick-up Pare.",
   },
   {
@@ -104,7 +102,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     description: "Kaos cotton combed eksklusif official Mr.BOB Kampung Inggris.",
     isAvailable: true,
     badge: "Popular",
-    image: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Tersedia ukuran S, M, L, XL, XXL. Mohon sertakan ukuran dan alamat lengkap.",
   },
   {
@@ -116,7 +113,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     stock: 80,
     description: "Akses gratis program kelas satuan pilihan durasi 2 minggu.",
     isAvailable: true,
-    image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Berlaku untuk 1 kelas speaking/grammar pada periode masuk terdekat di Pare.",
   },
   {
@@ -129,7 +125,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     description: "Voucher potongan biaya pendaftaran kursus senilai Rp250.000.",
     isAvailable: true,
     badge: "Best Value",
-    image: "https://images.unsplash.com/photo-1556742049-0a67c5574f73?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Kode voucher digital akan dikirimkan dan dapat dipakai saat registrasi program camp atau non-camp.",
   },
   {
@@ -141,7 +136,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     stock: 50,
     description: "Gratis kelas satuan full 1 bulan untuk upgrade speaking/grammar.",
     isAvailable: true,
-    image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Termasuk modul belajar resmi, sertifikat penyelesaian, dan bimbingan tutor Mr.BOB.",
   },
   {
@@ -154,7 +148,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     description: "Sesi privat intensif 1-on-1 bersama Master Tutor Mr.BOB.",
     isAvailable: true,
     badge: "Exclusive",
-    image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Jadwal privat online/offline disesuaikan dengan kesepakatan bersama Master Tutor Mr.BOB.",
   },
   {
@@ -166,7 +159,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     stock: 30,
     description: "Paket lengkap program tatap muka 2 minggu non camp di Pare.",
     isAvailable: true,
-    image: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Meliputi seluruh rangkaian kelas harian reguler selama 2 minggu kalender di Pare.",
   },
   {
@@ -178,7 +170,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     stock: 20,
     description: "Paket kursus 1 bulan penuh non camp di Mr.BOB Kampung Inggris.",
     isAvailable: true,
-    image: "https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Paket program intensif 1 bulan tatap muka langsung di Pare Kediri (tidak termasuk asrama).",
   },
   {
@@ -190,7 +181,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     stock: 15,
     description: "Paket program intensif 1 bulan paket asrama 5-up English area.",
     isAvailable: true,
-    image: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Termasuk fasilitas asrama english area 24 jam, kaos official, dan modul belajar 1 bulan.",
   },
   {
@@ -202,7 +192,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     stock: 10,
     description: "Paket lengkap belajar 2 bulan asrama 5-up garansi lancar speaking.",
     isAvailable: true,
-    image: "https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Termasuk asrama 5-up 2 bulan, modul lengkap, pendampingan harian, dan outbound Pare.",
   },
   {
@@ -214,7 +203,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     stock: 8,
     description: "Program intensif transformasi bahasa Inggris 3 bulan penuh.",
     isAvailable: true,
-    image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Transformasi speaking dari level dasar hingga mahir dengan kurikulum komprehensif Mr.BOB 3 bulan.",
   },
   {
@@ -227,7 +215,6 @@ export const OFFICIAL_REWARDS: Reward[] = [
     description: "The Ultimate Journey: 3 bulan paket asrama 7-up all-inclusive VIP.",
     isAvailable: true,
     badge: "Ultimate Reward",
-    image: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=500&auto=format&fit=crop&q=80",
     redemptionTerms: "Paket VIP all-inclusive: fasilitas asrama ber-AC 7-up, pendampingan khusus, dan VIP event pass.",
   },
 ];

@@ -115,8 +115,8 @@ export default function CreatorLeaderboardPage() {
           </h1>
           <p className="text-sm text-text-secondary mt-1">
             {activeTab === "creators"
-              ? "Apresiasi untuk kreator dengan performa terbaik selama 3 bulan terakhir."
-              : "Video di bawah ini bisa jadi referensimu untuk melihat gaya konten yang berpotensi mendapat views besar."}
+              ? "Kreator terbaik 3 bulan terakhir."
+              : "Video dengan views tertinggi. Cocok jadi inspirasi."}
           </p>
         </div>
 

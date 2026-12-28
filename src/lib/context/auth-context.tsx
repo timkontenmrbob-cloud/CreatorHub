@@ -183,7 +183,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       const result = await registerCreator(input);
-      setUser(result.user);
+      // Without a session (email not confirmed yet) the user is not signed in
+      if (!result.needsEmailConfirmation) setUser(result.user);
       return result;
     } catch (err: unknown) {
       const errorObj = err as Error;

@@ -61,7 +61,6 @@ export function GoogleSignInCard() {
   return (
     <Card className="p-6 sm:p-8 rounded-[24px] bg-card-surface border-border-subtle shadow-2xl relative overflow-hidden">
       {/* Subtle top ambient accent */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-1 bg-gradient-to-r from-transparent via-brand-blue to-transparent" />
 
       {/* Header */}
       <div className="text-center mb-6 pt-1">

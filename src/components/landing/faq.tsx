@@ -17,86 +17,32 @@ export function FAQ() {
 
   const faqs: FAQItem[] = [
     {
-      q: "Siapa saja yang boleh bergabung sebagai Creator?",
-      leadLines: [
-        "Program ini terbuka untuk siapa saja tanpa syarat minimal followers.",
-        "Alumni, member aktif Mr.BOB Kampung Inggris, calon member, hingga kreator umum boleh berpartisipasi.",
-        "Penilaian reward murni berdasarkan akumulasi views terverifikasi dari konten yang kamu buat.",
-      ],
+      q: "Siapa saja yang boleh ikut?",
+      leadLines: ["Siapa saja, tanpa minimal followers. Alumni, member, calon member, atau kreator umum."],
     },
     {
-      q: "Berapa batas waktu submit setelah video diposting?",
-      leadLines: [
-        "Video hanya dapat diajukan dalam kurun waktu 30 hari kalender pertama sejak tanggal video dipublikasikan.",
-      ],
-      list: [
-        "Hari publikasi pertama kali dihitung sebagai Hari ke-1.",
-        "Batas akhir submit adalah Hari ke-30 tepat pukul 23:59:59 WIB.",
-        "Video yang melewati hari ke-30 tidak lagi dapat diajukan.",
-      ],
+      q: "Berapa lama batas submit?",
+      leadLines: ["30 hari sejak video diposting (hari posting = hari ke-1), sampai pukul 23:59 WIB di hari ke-30."],
     },
     {
-      q: "Platform video apa saja yang didukung?",
-      leadLines: [
-        "Saat ini Mr.BOB Creator Hub mendukung dua platform video vertikal:",
-      ],
-      list: [
-        "TikTok (video wajib berstatus publik).",
-        "Instagram Reels (akun dan video tidak di-private).",
-      ],
-      followUpLines: [
-        "Pastikan tautan konten dapat diakses secara publik oleh tim kurasi kami.",
-      ],
+      q: "Platform apa yang didukung?",
+      leadLines: ["TikTok dan Instagram Reels. Akun dan video harus publik."],
     },
     {
-      q: "Bagaimana rumus konversi Poin dari views?",
-      leadLines: [
-        "Rumus resmi konversi adalah 1.000 verified views = 10 Poin.",
-        "Perhitungan poin dibulatkan ke bawah: floor(views / 100).",
-        "Contoh simulasi perolehan poin:",
-      ],
-      list: [
-        "1.000 views = 10 Poin",
-        "10.000 views = 100 Poin",
-        "100.000 views = 1.000 Poin",
-        "1.000.000 views = 10.000 Poin",
-      ],
-      followUpLines: [
-        "Poin resmi akan masuk ke saldo akunmu setelah video dan screenshot insight diverifikasi oleh admin.",
-      ],
+      q: "Berapa poin yang saya dapat?",
+      leadLines: ["Setiap 1.000 views = 10 Poin (dibulatkan ke bawah). Contoh: 25.000 views = 250 Poin."],
     },
     {
-      q: "Berapa lama masa aktif Poin di akun saya?",
-      leadLines: [
-        "Setiap poin memiliki masa aktif selama 6 bulan kalender sejak disetujui oleh admin.",
-        "Tukarkan poinmu sebelum masa berlakunya habis.",
-        "Poin yang masa berlakunya lebih dekat akan otomatis digunakan lebih dulu saat kamu menukar hadiah.",
-      ],
+      q: "Berapa lama poin berlaku?",
+      leadLines: ["6 bulan sejak disetujui. Saat tukar hadiah, poin yang paling dekat kedaluwarsa dipakai duluan."],
     },
     {
-      q: "Apakah satu video bisa disubmit ulang jika views-nya terus bertambah?",
-      leadLines: [
-        "Tidak bisa.",
-        "Setiap video hanya dapat diajukan satu kali (One-Time Submission).",
-        "Jumlah views akan dikunci berdasarkan screenshot insight analitik yang kamu unggah saat pengajuan.",
-        "Pilihlah momen terbaik saat views videomu sudah optimal sebelum submit.",
-      ],
+      q: "Bisa submit ulang kalau views naik?",
+      leadLines: ["Tidak. Tiap video hanya bisa disubmit sekali, jadi submit saat views sudah tinggi."],
     },
     {
-      q: "Apa saja bukti yang wajib disertakan saat submit konten?",
-      leadLines: [
-        "Untuk setiap pengajuan video, kamu wajib melengkapi 5 data berikut:",
-      ],
-      list: [
-        "Platform konten (TikTok atau Instagram Reels).",
-        "URL video yang valid dan dapat diakses publik.",
-        "Tanggal posting asli video.",
-        "Jumlah views terkini saat pengajuan.",
-        "Screenshot insight analitik video yang jelas dan terbaca.",
-      ],
-      followUpLines: [
-        "Semua data akan diverifikasi oleh tim kurasi Mr.BOB sebelum poin diterbitkan ke akunmu.",
-      ],
+      q: "Apa yang perlu disiapkan saat submit?",
+      list: ["Link video", "Tanggal posting", "Jumlah views", "Screenshot insight views"],
     },
   ];
 
@@ -104,15 +50,9 @@ export function FAQ() {
     <section id="faq" className="py-20 sm:py-24 bg-bg-secondary/40 border-t border-border-subtle/60">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mx-auto text-center mb-14 space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand-blue">
-            Pusat Bantuan
-          </p>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-text-primary">
-            Pertanyaan yang Sering Diajukan
+            Pertanyaan Umum
           </h2>
-          <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
-            Pahami aturan main, batas pengajuan, dan mekanisme reward di Mr.BOB Creator Hub.
-          </p>
         </div>
 
         <div className="space-y-3">
@@ -127,6 +67,8 @@ export function FAQ() {
                 )}
               >
                 <button
+                  type="button"
+                  aria-expanded={isOpen}
                   onClick={() => setOpenIndex(isOpen ? null : idx)}
                   className="w-full p-5 text-left flex items-center justify-between gap-4 cursor-pointer"
                 >

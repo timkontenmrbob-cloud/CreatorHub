@@ -133,9 +133,9 @@ function CompleteProfileForm({ user }: CompleteProfileFormProps) {
           required
         />
 
-        {/* 2. Email (Read-only Google Email) */}
+        {/* 2. Email (read-only) */}
         <Input
-          label="Email Akun Google"
+          label="Email"
           type="email"
           value={user.email}
           disabled
