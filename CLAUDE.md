@@ -17,3 +17,8 @@
 - Setiap perubahan isi yang tampil di landing diikuti `refreshLanding()`.
 - Editor menyimpan otomatis lewat `useAutosave`.
 - `profiles`, `redemptions`, dan `point_transactions` tidak terhubung langsung, jadi profil diambil dengan query terpisah.
+
+# Klaim hadiah
+
+- Cara terima, ukuran, dan alamat disimpan bersama di `redemptions.shipping_address`. Tulis dan baca hanya lewat `src/lib/klaim.ts`.
+- Daftar provinsi sampai kode pos ada di `public/wilayah`, satu berkas per provinsi.

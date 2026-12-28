@@ -14,6 +14,7 @@ import { Notice } from "@/components/ui/notice";
 import { PageTitle } from "@/components/ui/page-title";
 import { useAuth } from "@/lib/context/auth-context";
 import { nomorWA } from "@/lib/content";
+import { LABEL_CARA, bacaPengiriman } from "@/lib/klaim";
 import { fetchAdminRedemptions, processAdminRedemption } from "@/lib/supabase/rewards";
 import type { Redemption, RedemptionStatus } from "@/lib/types/reward";
 import { formatPoints, formatShortDateWIB } from "@/lib/utils";
@@ -108,6 +109,8 @@ export default function AdminRedemptionsPage() {
   const daftar = semua.filter((r) => r.status === saringan);
   const lanjut = dibuka ? LANJUT[dibuka.status] : undefined;
   const barang = dibuka?.rewardType === "merchandise";
+  const kirim = barang ? bacaPengiriman(dibuka?.shippingAddress) : null;
+  const ambil = kirim?.cara === "ambil";
 
   return (
     <div className="flex flex-col gap-4 lg:gap-5">
@@ -165,13 +168,15 @@ export default function AdminRedemptionsPage() {
                 ["Kreator", dibuka.creatorName],
                 ["Poin", formatPoints(dibuka.requiredPointsSnapshot)],
                 ["Penerima", dibuka.recipientName],
-                ["Alamat", dibuka.shippingAddress],
+                ["Ukuran", kirim?.ukuran],
+                ["Cara terima", kirim && LABEL_CARA[kirim.cara]],
+                ["Alamat", kirim?.alamat],
               ]
                 .filter(([, v]) => v)
                 .map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-6 py-3">
                     <dt className="text-text-secondary">{k}</dt>
-                    <dd className="font-bold text-right select-text">{v}</dd>
+                    <dd className="font-bold text-right select-text whitespace-pre-line break-words min-w-0">{v}</dd>
                   </div>
                 ))}
             </dl>
@@ -209,7 +214,7 @@ export default function AdminRedemptionsPage() {
               </>
             ) : (
               <>
-                <Input label={barang ? "Nomor resi" : "Kode atau info untuk kreator"} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
+                <Input label={ambil ? "Catatan untuk kreator" : barang ? "Nomor resi" : "Kode atau info untuk kreator"} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
                 {gagal && <Notice type="error">{gagal}</Notice>}
                 <div className="flex flex-col sm:flex-row-reverse gap-2.5">
                   <Button size="lg" className="flex-1" onClick={() => kerjakan(lanjut.ke)} isLoading={sibuk}>

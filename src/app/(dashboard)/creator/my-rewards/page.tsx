@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageTitle } from "@/components/ui/page-title";
+import { LABEL_CARA, bacaPengiriman } from "@/lib/klaim";
 import { formatPoints, formatShortDateWIB } from "@/lib/utils";
 
 const STATUS: Record<RedemptionStatus, { label: string; variant: "success" | "warning" | "error" | "neutral" }> = {
@@ -75,7 +76,10 @@ export default function MyRewardsPage() {
         />
       ) : (
         <Card className="px-5 py-1.5">
-          {redemptions.map((red) => (
+          {redemptions.map((red) => {
+            const kirim = red.rewardType === "merchandise" ? bacaPengiriman(red.shippingAddress) : null;
+            const ambil = kirim?.cara === "ambil";
+            return (
             <div key={red.id} className="flex items-start sm:items-center gap-3.5 py-4 border-t border-border-subtle first:border-0">
               <RewardImage
                 reward={{
@@ -96,12 +100,18 @@ export default function MyRewardsPage() {
                 <span className="block text-sm text-text-secondary">
                   {formatShortDateWIB(red.requestedAt)}, {formatPoints(red.requiredPointsSnapshot)} poin
                 </span>
+                {kirim && (
+                  <span className="block text-sm text-text-secondary">
+                    {LABEL_CARA[kirim.cara]}
+                    {kirim.ukuran && `, ukuran ${kirim.ukuran}`}
+                  </span>
+                )}
                 {red.status === "rejected" ? (
                   <span className="block text-sm">Poinmu sudah dikembalikan. {red.rejectionReason}</span>
                 ) : (
                   red.fulfillmentNotes && (
                     <span className="block text-sm">
-                      {red.rewardType === "merchandise" ? "Resi" : "Kode"}{" "}
+                      {ambil ? "Catatan" : red.rewardType === "merchandise" ? "Resi" : "Kode"}{" "}
                       <b className="select-all">
                         {red.fulfillmentNotes.replace(/^(nomor\s*resi|resi|kode\s*voucher|voucher|kode)\s*:\s*/i, "").trim()}
                       </b>
@@ -109,9 +119,10 @@ export default function MyRewardsPage() {
                   )
                 )}
               </div>
-              <Badge variant={STATUS[red.status].variant}>{STATUS[red.status].label}</Badge>
+              <Badge variant={STATUS[red.status].variant}>{ambil && red.status === "ready" ? "Siap diambil" : STATUS[red.status].label}</Badge>
             </div>
-          ))}
+            );
+          })}
         </Card>
       )}
     </div>

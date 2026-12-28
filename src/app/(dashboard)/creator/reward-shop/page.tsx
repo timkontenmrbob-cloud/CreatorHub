@@ -3,16 +3,14 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
-import { fetchRewardsCatalog, redeemReward } from "@/lib/supabase/rewards";
+import { fetchRewardsCatalog } from "@/lib/supabase/rewards";
 import { fetchWalletSummary } from "@/lib/supabase/wallet";
 import { Reward } from "@/lib/types/reward";
+import { KlaimHadiah } from "@/components/rewards/klaim-hadiah";
 import { ProductCard } from "@/components/rewards/product-card";
-import { ProductPhoto } from "@/components/rewards/product-photo";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { I3 } from "@/components/ui/i3";
-import { Input } from "@/components/ui/input";
-import { Notice } from "@/components/ui/notice";
 import { PageTitle } from "@/components/ui/page-title";
 import { formatPoints } from "@/lib/utils";
 
@@ -24,23 +22,9 @@ export default function RewardShopPage() {
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [availablePoints, setAvailablePoints] = useState(0);
 
-  // Detail Modal state
   const [selectedReward, setSelectedReward] = useState<Reward | null>(null);
-  const [recipientName, setRecipientName] = useState("");
-  const [shippingAddress, setShippingAddress] = useState("");
-  const [contactWhatsapp, setContactWhatsapp] = useState("");
-  const [formError, setFormError] = useState("");
 
-  // Confirmation Dialog state
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-
-  // Success Dialog state
-  const [successInfo, setSuccessInfo] = useState<{
-    rewardName: string;
-    pointsSpent: number;
-    remainingBalance: number;
-  } | null>(null);
+  const [berhasil, setBerhasil] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -68,84 +52,9 @@ export default function RewardShopPage() {
     };
   }, [user?.uid]);
 
-  const handleOpenDetail = (reward: Reward) => {
-    setSelectedReward(reward);
-    setFormError("");
-    setShippingAddress("");
-    setRecipientName(user?.displayName || "");
-    if (user?.phoneNumber) {
-      setContactWhatsapp(user.phoneNumber);
-    }
-  };
-
-  const handleProceedToConfirm = () => {
-    if (!selectedReward) return;
-
-    if (availablePoints < selectedReward.requiredPoin) {
-      setFormError("Poinmu belum cukup.");
-      return;
-    }
-
-    if (selectedReward.rewardType === "merchandise") {
-      if (!recipientName.trim()) {
-        setFormError("Isi nama penerima dulu.");
-        return;
-      }
-      if (!shippingAddress.trim()) {
-        setFormError("Isi alamatnya dulu.");
-        return;
-      }
-      if (!contactWhatsapp.trim()) {
-        setFormError("Isi nomor WhatsApp dulu.");
-        return;
-      }
-    }
-
-    setFormError("");
-    setConfirmOpen(true);
-  };
-
-  const handleConfirmRedemption = async () => {
-    if (!selectedReward || !user?.uid) return;
-
-    setSubmitting(true);
-    setFormError("");
-
-    try {
-      const idempotencyKey = `redeem_${user.uid}_${selectedReward.id}_${Date.now()}`;
-      const res = await redeemReward({
-        creatorId: user.uid,
-        rewardId: selectedReward.id,
-        recipientName: recipientName.trim() || undefined,
-        shippingAddress: shippingAddress.trim() || undefined,
-        contactWhatsapp: contactWhatsapp.trim() || undefined,
-        idempotencyKey,
-      });
-
-      // Update local available points
-      setAvailablePoints(res.remainingBalance);
-      setSuccessInfo({
-        rewardName: res.rewardName,
-        pointsSpent: res.pointsSpent,
-        remainingBalance: res.remainingBalance,
-      });
-
-      // Close confirm and detail
-      setConfirmOpen(false);
-      setSelectedReward(null);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Belum berhasil. Coba lagi sebentar.";
-      setFormError(msg);
-      setConfirmOpen(false);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const tampil = rewards.filter((r) => r.isAvailable);
   const cukup = tampil.filter((r) => r.requiredPoin <= availablePoints && r.stock !== 0);
   const nanti = tampil.filter((r) => !cukup.includes(r));
-  const barang = selectedReward?.rewardType === "merchandise";
 
   return (
     <div className="stag flex flex-col gap-4 lg:gap-5">
@@ -172,7 +81,7 @@ export default function RewardShopPage() {
               <h2 className="text-lg font-bold">Poinmu cukup</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
                 {cukup.map((r) => (
-                  <ProductCard key={r.id} reward={r} onClick={() => handleOpenDetail(r)} />
+                  <ProductCard key={r.id} reward={r} onClick={() => setSelectedReward(r)} />
                 ))}
               </div>
             </section>
@@ -187,7 +96,7 @@ export default function RewardShopPage() {
                     key={r.id}
                     reward={r}
                     note={r.requiredPoin > availablePoints ? `Kurang ${formatPoints(r.requiredPoin - availablePoints)} poin` : undefined}
-                    onClick={() => handleOpenDetail(r)}
+                    onClick={() => setSelectedReward(r)}
                   />
                 ))}
               </div>
@@ -196,88 +105,21 @@ export default function RewardShopPage() {
         </>
       )}
 
-      <Dialog
-        isOpen={!!selectedReward}
-        onClose={() => {
-          if (submitting) return;
-          if (confirmOpen) setConfirmOpen(false);
-          else setSelectedReward(null);
+      <KlaimHadiah
+        reward={selectedReward}
+        poin={availablePoints}
+        onClose={() => setSelectedReward(null)}
+        onBerhasil={(hasil) => {
+          setAvailablePoints(hasil.remainingBalance);
+          setBerhasil(hasil.rewardName);
         }}
-        title={confirmOpen ? "Tukar sekarang?" : " "}
-        className="max-w-md max-h-[90dvh] overflow-y-auto"
-      >
-        {selectedReward && !confirmOpen && (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col items-center text-center gap-3 -mt-8">
-              <ProductPhoto reward={selectedReward} className="max-w-[240px] rounded-[24px]" />
-              <h2 className="text-2xl leading-tight font-extrabold tracking-tight">{selectedReward.name}</h2>
-              <span className="text-2xl font-extrabold text-harga">{formatPoints(selectedReward.requiredPoin)} poin</span>
-            </div>
-            <p>{selectedReward.description}</p>
-            {selectedReward.redemptionTerms && <p className="text-sm text-text-secondary">{selectedReward.redemptionTerms}</p>}
+      />
 
-            {selectedReward.stock === 0 ? (
-              <Notice type="warning">Stoknya sedang habis.</Notice>
-            ) : availablePoints < selectedReward.requiredPoin ? (
-              <Notice type="warning">Kurang {formatPoints(selectedReward.requiredPoin - availablePoints)} poin lagi.</Notice>
-            ) : (
-              <>
-                {barang && (
-                  <>
-                    <Input label="Nama penerima" value={recipientName} onChange={(e) => setRecipientName(e.target.value)} autoComplete="name" />
-                    <label className="flex flex-col gap-1.5 text-sm font-bold">
-                      Alamat lengkap
-                      <textarea
-                        value={shippingAddress}
-                        onChange={(e) => setShippingAddress(e.target.value)}
-                        rows={3}
-                        autoComplete="street-address"
-                        placeholder="Jalan, kecamatan, kota, kode pos"
-                        className="rounded-[13px] bg-card-surface border-[1.5px] border-border-subtle px-4 py-3 text-base font-medium placeholder:text-text-secondary placeholder:font-normal outline-none focus:border-aksen"
-                      />
-                    </label>
-                    <Input label="Nomor WhatsApp" type="tel" value={contactWhatsapp} onChange={(e) => setContactWhatsapp(e.target.value)} autoComplete="tel" />
-                    <p className="text-sm text-text-secondary">Ongkir ditanggung penerima.</p>
-                  </>
-                )}
-                {formError && <Notice type="error">{formError}</Notice>}
-                <Button size="lg" onClick={handleProceedToConfirm}>
-                  Tukar hadiah
-                </Button>
-              </>
-            )}
-          </div>
-        )}
-        {selectedReward && confirmOpen && (
-          <div className="flex flex-col gap-4">
-            <dl className="rounded-[20px] bg-hero px-4.5 py-2">
-              {[
-                [selectedReward.name, `${formatPoints(selectedReward.requiredPoin)} poin`],
-                ["Sisa poin", formatPoints(availablePoints - selectedReward.requiredPoin)],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4 py-2.5">
-                  <dt>{k}</dt>
-                  <dd className="font-bold whitespace-nowrap">{v}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="flex flex-col sm:flex-row-reverse gap-2.5">
-              <Button size="lg" className="flex-1" onClick={handleConfirmRedemption} isLoading={submitting}>
-                Ya, tukar
-              </Button>
-              <Button size="lg" variant="outline" className="flex-1" onClick={() => setConfirmOpen(false)} disabled={submitting}>
-                Kembali
-              </Button>
-            </div>
-          </div>
-        )}
-      </Dialog>
-
-      <Dialog isOpen={!!successInfo} onClose={() => setSuccessInfo(null)} title=" " className="max-w-sm">
-        {successInfo && (
+      <Dialog isOpen={!!berhasil} onClose={() => setBerhasil(null)} title=" " className="max-w-sm">
+        {berhasil && (
           <div className="flex flex-col items-center text-center gap-4 -mt-8">
             <I3 name="wrapped_gift" size={112} />
-            <h2 className="text-2xl leading-tight font-extrabold">{successInfo.rewardName} segera diproses</h2>
+            <h2 className="text-2xl leading-tight font-extrabold">{berhasil} segera diproses</h2>
             <Button size="lg" className="w-full" onClick={() => router.push("/creator/my-rewards")}>
               Lihat hadiahku
             </Button>
