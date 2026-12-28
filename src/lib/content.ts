@@ -54,22 +54,26 @@ export const DEFAULT_CONTENT: SiteContent = {
   ],
   faq: [
     {
-      tanya: "Siapa saja yang boleh ikut?",
-      jawab: "Siapa saja, tanpa minimal followers. Alumni, member, calon member, atau kreator umum.",
+      tanya: "Berapa poin yang saya dapat?",
+      jawab: "Setiap 1.000 views = 10 Poin (dibulatkan ke bawah). Contoh: 25.000 views = 250 Poin.",
     },
     {
       tanya: "Berapa lama batas submit?",
       jawab: "30 hari sejak video diposting (hari posting = hari ke-1), sampai pukul 23:59 WIB di hari ke-30.",
     },
-    { tanya: "Platform apa yang didukung?", jawab: "TikTok dan Instagram Reels. Akun dan video harus publik." },
     {
-      tanya: "Berapa poin yang saya dapat?",
-      jawab: "Setiap 1.000 views = 10 Poin (dibulatkan ke bawah). Contoh: 25.000 views = 250 Poin.",
+      tanya: "Apakah poin bisa dikumpulkan?",
+      jawab: "Bisa. Poin dari semua videomu dijumlahkan jadi satu saldo, selama masih berlaku.",
+    },
+    {
+      tanya: "Siapa aja yang boleh ikut?",
+      jawab: "Siapa saja, tanpa minimal followers. Alumni, member, calon member, atau kreator umum.",
     },
     {
       tanya: "Berapa lama poin berlaku?",
       jawab: "6 bulan sejak disetujui. Saat tukar hadiah, poin yang paling dekat kedaluwarsa dipakai duluan.",
     },
+    { tanya: "Platform apa yang didukung?", jawab: "TikTok dan Instagram Reels. Akun dan video harus publik." },
     {
       tanya: "Bisa submit ulang kalau views naik?",
       jawab: "Tidak. Tiap video hanya bisa disubmit sekali, jadi submit saat views sudah tinggi.",
@@ -77,10 +81,6 @@ export const DEFAULT_CONTENT: SiteContent = {
     {
       tanya: "Apa yang perlu disiapkan saat submit?",
       jawab: "Link video, tanggal posting, jumlah views, screenshot insight views.",
-    },
-    {
-      tanya: "Poin dari beberapa video bisa digabung?",
-      jawab: "Bisa. Semua poin yang masih berlaku dijumlahkan jadi satu saldo.",
     },
   ],
   ajakan: { judul: "Siap Ubah Views Jadi Hadiah?", catatan: "Gratis, tanpa minimal followers" },
