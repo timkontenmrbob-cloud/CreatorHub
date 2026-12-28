@@ -1,34 +1,19 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
 import { fetchRewardsCatalog, redeemReward } from "@/lib/supabase/rewards";
 import { fetchWalletSummary } from "@/lib/supabase/wallet";
 import { Reward } from "@/lib/types/reward";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { RewardImage } from "@/components/rewards/reward-image";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
+import { I3 } from "@/components/ui/i3";
 import { Input } from "@/components/ui/input";
-import { RewardIcon } from "@/components/rewards/reward-icon";
-import { RewardCatalogCard } from "@/components/rewards/reward-catalog-card";
-import {
-  Coins,
-  Gift,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  RefreshCw,
-  Sparkles,
-  MapPin,
-  Phone,
-  Package,
-  Truck,
-  X,
-} from "lucide-react";
+import { Notice } from "@/components/ui/notice";
+import { PageTitle } from "@/components/ui/page-title";
 import { formatPoints } from "@/lib/utils";
 
 export default function RewardShopPage() {
@@ -56,9 +41,6 @@ export default function RewardShopPage() {
     pointsSpent: number;
     remainingBalance: number;
   } | null>(null);
-
-  // Image load error fallback state
-  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let active = true;
@@ -100,21 +82,21 @@ export default function RewardShopPage() {
     if (!selectedReward) return;
 
     if (availablePoints < selectedReward.requiredPoin) {
-      setFormError("Saldo poinmu tidak mencukupi untuk menukar reward ini.");
+      setFormError("Poinmu belum cukup.");
       return;
     }
 
     if (selectedReward.rewardType === "merchandise") {
       if (!recipientName.trim()) {
-        setFormError("Nama lengkap penerima wajib diisi.");
+        setFormError("Isi nama penerima dulu.");
         return;
       }
       if (!shippingAddress.trim()) {
-        setFormError("Alamat lengkap pengiriman wajib diisi untuk reward merchandise.");
+        setFormError("Isi alamatnya dulu.");
         return;
       }
       if (!contactWhatsapp.trim()) {
-        setFormError("Nomor WhatsApp aktif wajib diisi.");
+        setFormError("Isi nomor WhatsApp dulu.");
         return;
       }
     }
@@ -152,7 +134,7 @@ export default function RewardShopPage() {
       setConfirmOpen(false);
       setSelectedReward(null);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Gagal memproses penukaran poin.";
+      const msg = err instanceof Error ? err.message : "Belum berhasil. Coba lagi sebentar.";
       setFormError(msg);
       setConfirmOpen(false);
     } finally {
@@ -160,438 +142,164 @@ export default function RewardShopPage() {
     }
   };
 
+  const tampil = rewards.filter((r) => r.isAvailable);
+  const cukup = tampil.filter((r) => r.requiredPoin <= availablePoints && r.stock !== 0);
+  const nanti = tampil.filter((r) => !cukup.includes(r));
+  const barang = selectedReward?.rewardType === "merchandise";
+
   return (
-    <div className="space-y-8">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border-subtle/60">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge variant="brand" size="sm">
-              <Gift className="w-3 h-3" />
-              Katalog Resmi
-            </Badge>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
-            Tukar Hadiah
-          </h1>
-        </div>
+    <div className="stag flex flex-col gap-4 lg:gap-5">
+      <PageTitle
+        action={
+          <span className="emas sm:hidden min-h-11 !gap-2 !px-4 text-[17px]">
+            <I3 name="coin" size={24} />
+            {formatPoints(availablePoints)} poin
+          </span>
+        }
+      >
+        Tukar hadiah
+      </PageTitle>
 
-        {/* Creator Available Points Badge */}
-        <div className="flex items-center gap-3">
-          <Card className="px-4 py-2.5 bg-card-surface border-border-subtle flex items-center gap-3 rounded-2xl shadow-sm">
-            <div className="p-2 rounded-xl bg-brand-blue/10 text-brand-blue shrink-0">
-              <Coins className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="text-[10px] text-text-secondary uppercase tracking-wider block font-medium">
-                Poin Tersedia
-              </span>
-              <span className="text-base sm:text-lg font-extrabold text-text-primary font-mono leading-none">
-                {formatPoints(availablePoints)}{" "}
-                <span className="text-xs font-normal text-text-secondary">Poin</span>
-              </span>
-            </div>
-          </Card>
-
-          <Link href="/creator/my-rewards">
-            <Button variant="secondary" size="sm" className="text-xs gap-1.5 h-11">
-              <Package className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Hadiah Saya</span>
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* Compact reward catalog */}
       {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Card
-              key={i}
-              className="flex items-center gap-3 p-3 bg-card-surface border-border-subtle rounded-2xl animate-pulse"
-            >
-              <div className="h-[76px] w-[76px] sm:h-20 sm:w-20 shrink-0 bg-card-elevated rounded-xl" />
-              <div className="flex-1 min-w-0 space-y-4">
-                <div className="h-4 bg-card-elevated rounded w-3/4" />
-                <div className="h-3 bg-card-elevated rounded w-1/2" />
-              </div>
-            </Card>
-          ))}
-        </div>
+        <>
+          <div className="sk h-44" />
+          <div className="sk h-96" />
+        </>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-          {rewards.map((reward) => (
-            <RewardCatalogCard
-              key={reward.id}
-              reward={reward}
-              onOpenDetail={handleOpenDetail}
-              variant="shop"
-            />
-          ))}
-        </div>
+        <>
+          {cukup.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-lg font-bold">Poinmu cukup</h2>
+              <div className="grid grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3.5">
+                {cukup.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => handleOpenDetail(r)}
+                    className="tekan min-w-0 rounded-[22px] bg-card-surface border border-border-subtle hover:border-aksen px-1.5 py-3.5 sm:p-5 flex flex-col items-center gap-2 text-center"
+                  >
+                    <RewardImage reward={r} size={64} />
+                    <b className="flex-1 text-sm leading-tight line-clamp-3">{r.name}</b>
+                    <span className="emas text-sm">{formatPoints(r.requiredPoin)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {nanti.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-lg font-bold">Kumpulkan lagi</h2>
+              <Card className="px-4 sm:px-5 py-1 lg:grid lg:grid-cols-2 lg:gap-x-10">
+                {nanti.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => handleOpenDetail(r)}
+                    className="w-full min-w-0 flex items-center gap-3.5 py-3.5 text-left border-t border-border-subtle first:border-0 lg:[&:nth-child(2)]:border-0"
+                  >
+                    <RewardImage reward={r} size={48} />
+                    <span className="flex-1 min-w-0">
+                      <b className="block text-sm leading-tight">{r.name}</b>
+                      <span className="text-sm text-text-secondary">
+                        {r.stock === 0 ? "Stok habis" : `Kurang ${formatPoints(r.requiredPoin - availablePoints)}`}
+                      </span>
+                    </span>
+                    <span className="emas text-sm">{formatPoints(r.requiredPoin)}</span>
+                  </button>
+                ))}
+              </Card>
+            </section>
+          )}
+        </>
       )}
 
-      {/* REWARD DETAIL MODAL */}
       <Dialog
         isOpen={!!selectedReward}
         onClose={() => {
-          setSelectedReward(null);
-          setFormError("");
+          if (submitting) return;
+          if (confirmOpen) setConfirmOpen(false);
+          else setSelectedReward(null);
         }}
-        hideHeader
-        className="max-w-xl max-h-[90dvh] flex flex-col p-0 overflow-hidden"
+        title={confirmOpen ? "Tukar sekarang?" : " "}
+        className="max-w-md max-h-[90dvh] overflow-y-auto"
       >
-        {selectedReward && (
-          <div className="flex flex-col h-full max-h-[90dvh] min-h-0">
-            {/* Sticky Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle/80 bg-card-surface shrink-0 z-10">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-xl bg-brand-blue/10 text-brand-blue">
-                  <Gift className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-bold text-text-primary tracking-tight">
-                  Detail Reward & Penukaran
-                </h3>
-              </div>
-              <button
-                onClick={() => {
-                  setSelectedReward(null);
-                  setFormError("");
-                }}
-                className="rounded-xl p-1.5 text-text-secondary hover:text-text-primary hover:bg-card-elevated transition-colors"
-                aria-label="Tutup"
-              >
-                <X className="w-5 h-5" />
-              </button>
+        {selectedReward && !confirmOpen && (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col items-center text-center gap-3 -mt-8">
+              <RewardImage reward={selectedReward} size={112} />
+              <h2 className="text-2xl leading-tight font-extrabold tracking-tight">{selectedReward.name}</h2>
+              <span className="emas text-lg">{formatPoints(selectedReward.requiredPoin)} poin</span>
             </div>
+            <p>{selectedReward.description}</p>
+            {selectedReward.redemptionTerms && <p className="text-sm text-text-secondary">{selectedReward.redemptionTerms}</p>}
 
-            {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-5 min-h-0">
-              {/* Large Image Header */}
-              <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-card-elevated shrink-0 border border-border-subtle">
-                {selectedReward.image && !brokenImages[selectedReward.id] ? (
-                  <Image
-                    src={selectedReward.image}
-                    alt={selectedReward.name}
-                    fill
-                    className="object-cover"
-                    onError={() =>
-                      setBrokenImages((prev) => ({ ...prev, [selectedReward.id]: true }))
-                    }
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-card-elevated text-brand-blue/60">
-                    <RewardIcon category={selectedReward.category} className="w-12 h-12" />
-                  </div>
-                )}
-              </div>
-
-              {/* Title & Point Requirement */}
-              <div className="space-y-1">
-                <h2 className="text-xl sm:text-2xl font-extrabold text-text-primary tracking-tight">
-                  {selectedReward.name}
-                </h2>
-                <div className="flex items-center gap-2 pt-1">
-                  <span className="text-lg sm:text-xl font-extrabold text-brand-blue font-mono">
-                    {formatPoints(selectedReward.requiredPoin)} Poin
-                  </span>
-                                  </div>
-              </div>
-
-              {/* Balance & Eligibility Evaluation */}
-              <div
-                className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
-                  availablePoints >= selectedReward.requiredPoin
-                    ? "bg-status-success/10 border-status-success/30 text-status-success"
-                    : "bg-status-warning/10 border-status-warning/30 text-status-warning"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  {availablePoints >= selectedReward.requiredPoin ? (
-                    <CheckCircle2 className="w-5 h-5 shrink-0" />
-                  ) : (
-                    <AlertTriangle className="w-5 h-5 shrink-0" />
-                  )}
-                  <div>
-                    <span className="text-xs font-bold block text-text-primary">
-                      {availablePoints >= selectedReward.requiredPoin
-                        ? "Poinmu Mencukupi!"
-                        : "Poin Belum Mencukupi"}
-                    </span>
-                    <span className="text-[11px] text-text-secondary">
-                      {availablePoints >= selectedReward.requiredPoin
-                        ? `Saldo aktifmu (${formatPoints(availablePoints)} Poin) cukup untuk menukar hadiah ini.`
-                        : `Kurang ${formatPoints(selectedReward.requiredPoin - availablePoints)} Poin lagi untuk menukar reward ini.`}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="text-right shrink-0">
-                  <span className="text-[10px] text-text-secondary uppercase tracking-wider block">
-                    Saldo Kamu
-                  </span>
-                  <span className="text-sm font-mono font-bold text-text-primary">
-                    {formatPoints(availablePoints)} Poin
-                  </span>
-                </div>
-              </div>
-
-              {/* Description & Terms */}
-              <div className="space-y-3 text-xs leading-relaxed text-text-secondary bg-card-elevated/40 p-4 rounded-2xl border border-border-subtle/60">
-                <div>
-                  <h4 className="font-bold text-text-primary uppercase tracking-wider text-[11px] mb-1">
-                    Deskripsi Reward
-                  </h4>
-                  <p>{selectedReward.description}</p>
-                </div>
-
-                {selectedReward.redemptionTerms && (
-                  <div className="pt-2 border-t border-border-subtle/50">
-                    <h4 className="font-bold text-text-primary uppercase tracking-wider text-[11px] mb-1">
-                      Ketentuan Penukaran
-                    </h4>
-                    <p>{selectedReward.redemptionTerms}</p>
-                  </div>
-                )}
-              </div>
-
-              {/* Required Fulfillment Inputs for Merchandise */}
-              {selectedReward.rewardType === "merchandise" && (
-                <div className="space-y-3.5 pt-2 border-t border-border-subtle/60">
-                  <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-brand-blue" />
-                    <span>Data Pengiriman Merchandise</span>
-                  </h4>
-
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-text-secondary">
-                      Nama Lengkap Penerima <span className="text-status-error">*</span>
-                    </label>
-                    <Input
-                      value={recipientName}
-                      onChange={(e) => {
-                        setRecipientName(e.target.value);
-                        if (formError) setFormError("");
-                      }}
-                      placeholder="Nama penerima paket"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-text-secondary">
-                      Alamat Lengkap Pengiriman (Kota, Kecamatan, Kode Pos) <span className="text-status-error">*</span>
-                    </label>
-                    <textarea
-                      value={shippingAddress}
-                      onChange={(e) => {
-                        setShippingAddress(e.target.value);
-                        if (formError) setFormError("");
-                      }}
-                      placeholder="Contoh: Jl. Flamboyan No. 12, RT 02/RW 03, Tulungrejo, Pare, Kediri, Jawa Timur, 64212"
-                      rows={2}
-                      className="w-full text-xs rounded-xl bg-bg-secondary border border-border-subtle px-3 py-2 text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:border-brand-blue"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-text-secondary flex items-center gap-1">
-                      <Phone className="w-3 h-3 text-text-secondary" />
-                      <span>Nomor WhatsApp Aktif untuk Koordinasi Resi & Ongkir <span className="text-status-error">*</span></span>
-                    </label>
-                    <Input
-                      value={contactWhatsapp}
-                      onChange={(e) => {
-                        setContactWhatsapp(e.target.value);
-                        if (formError) setFormError("");
-                      }}
-                      placeholder="08123456789"
-                    />
-                  </div>
-
-                  {/* Shipping Cost Notice Banner */}
-                  <div className="p-3.5 rounded-xl bg-brand-blue/10 border border-brand-blue/20 text-xs flex items-start gap-2.5">
-                    <Truck className="w-4 h-4 text-brand-blue shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <span className="font-bold text-text-primary block text-[11px] uppercase tracking-wider">
-                        Informasi Pengiriman & Ongkir:
-                      </span>
-                      <p className="text-text-secondary leading-relaxed">
-                        Biaya ongkir ditanggung oleh peserta dan akan diinformasikan oleh admin sesuai alamat tujuan.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Form Error Message */}
-              {formError && (
-                <div className="p-3 rounded-xl bg-status-error/10 border border-status-error/30 text-status-error text-xs flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>{formError}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Sticky Action Footer */}
-            <div className="p-4 sm:p-5 border-t border-border-subtle bg-card-surface flex items-center justify-end gap-3 shrink-0 rounded-b-[20px]">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setSelectedReward(null);
-                  setFormError("");
-                }}
-                className="text-xs text-text-secondary hover:text-text-primary"
-              >
-                Batal
-              </Button>
-
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={availablePoints < selectedReward.requiredPoin}
-                onClick={handleProceedToConfirm}
-                className="text-xs shadow-md shadow-brand-blue/20"
-              >
-                Tukarkan Poin →
-              </Button>
-            </div>
-          </div>
-        )}
-      </Dialog>
-
-      {/* CONFIRMATION DIALOG — "Tukarkan poinmu?" */}
-      <Dialog
-        isOpen={confirmOpen}
-        onClose={() => !submitting && setConfirmOpen(false)}
-        title="Tukarkan poinmu?"
-        className="max-w-md p-6"
-      >
-        {selectedReward && (
-          <div className="space-y-5">
-            <p className="text-xs text-text-secondary leading-relaxed">
-              Kamu akan menukarkan poin untuk reward berikut. Poin yang masa berlakunya lebih dekat akan digunakan lebih dulu.
-            </p>
-
-            <div className="p-4 rounded-2xl bg-card-elevated border border-border-subtle space-y-2.5 text-xs">
-              <div className="flex justify-between items-center">
-                <span className="text-text-secondary">Reward Dipilih:</span>
-                <span className="font-bold text-text-primary">{selectedReward.name}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-text-secondary">Poin Dibutuhkan:</span>
-                <span className="font-mono font-bold text-brand-blue">
-                  -{formatPoints(selectedReward.requiredPoin)} Poin
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-text-secondary">Saldo Poin Saat Ini:</span>
-                <span className="font-mono font-medium text-text-primary">
-                  {formatPoints(availablePoints)} Poin
-                </span>
-              </div>
-              <div className="pt-2 border-t border-border-subtle/50 flex justify-between items-center font-bold">
-                <span className="text-text-primary">Sisa Saldo Setelah Tukar:</span>
-                <span className="font-mono text-status-success">
-                  {formatPoints(Math.max(0, availablePoints - selectedReward.requiredPoin))} Poin
-                </span>
-              </div>
-            </div>
-
-            {/* Repeat Shipping Notice in Confirmation Modal */}
-            {selectedReward.rewardType === "merchandise" && (
-              <div className="p-3 rounded-xl bg-brand-blue/10 border border-brand-blue/20 text-xs flex items-center gap-2 text-text-secondary">
-                <Truck className="w-4 h-4 text-brand-blue shrink-0" />
-                <p className="text-[11px] leading-relaxed">
-                  <strong className="text-text-primary">Catatan Ongkir:</strong> Biaya ongkir ditanggung oleh peserta dan akan diinformasikan oleh admin sesuai alamat tujuan.
-                </p>
-              </div>
-            )}
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={submitting}
-                onClick={() => setConfirmOpen(false)}
-                className="text-xs text-text-secondary"
-              >
-                Batal
-              </Button>
-
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={submitting}
-                onClick={handleConfirmRedemption}
-                className="text-xs shadow-md shadow-brand-blue/20 gap-1.5"
-              >
-                {submitting ? (
+            {selectedReward.stock === 0 ? (
+              <Notice type="warning">Stoknya sedang habis.</Notice>
+            ) : availablePoints < selectedReward.requiredPoin ? (
+              <Notice type="warning">Kurang {formatPoints(selectedReward.requiredPoin - availablePoints)} poin lagi.</Notice>
+            ) : (
+              <>
+                {barang && (
                   <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Memproses...</span>
+                    <Input label="Nama penerima" value={recipientName} onChange={(e) => setRecipientName(e.target.value)} autoComplete="name" />
+                    <label className="flex flex-col gap-1.5 text-sm font-bold">
+                      Alamat lengkap
+                      <textarea
+                        value={shippingAddress}
+                        onChange={(e) => setShippingAddress(e.target.value)}
+                        rows={3}
+                        autoComplete="street-address"
+                        placeholder="Jalan, kecamatan, kota, kode pos"
+                        className="rounded-[13px] bg-card-surface border-[1.5px] border-border-subtle px-4 py-3 text-base font-medium placeholder:text-text-secondary placeholder:font-normal outline-none focus:border-aksen"
+                      />
+                    </label>
+                    <Input label="Nomor WhatsApp" type="tel" value={contactWhatsapp} onChange={(e) => setContactWhatsapp(e.target.value)} autoComplete="tel" />
+                    <p className="text-sm text-text-secondary">Ongkir ditanggung penerima. Admin mengabari biayanya lewat WhatsApp.</p>
                   </>
-                ) : (
-                  <span>Konfirmasi Penukaran</span>
                 )}
+                {formError && <Notice type="error">{formError}</Notice>}
+                <Button size="lg" onClick={handleProceedToConfirm}>
+                  Tukar hadiah
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+        {selectedReward && confirmOpen && (
+          <div className="flex flex-col gap-4">
+            <dl className="rounded-[20px] bg-hero px-4.5 py-2">
+              {[
+                [selectedReward.name, `${formatPoints(selectedReward.requiredPoin)} poin`],
+                ["Sisa poin", formatPoints(availablePoints - selectedReward.requiredPoin)],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 py-2.5">
+                  <dt>{k}</dt>
+                  <dd className="font-bold whitespace-nowrap">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex flex-col sm:flex-row-reverse gap-2.5">
+              <Button size="lg" className="flex-1" onClick={handleConfirmRedemption} isLoading={submitting}>
+                Ya, tukar
+              </Button>
+              <Button size="lg" variant="outline" className="flex-1" onClick={() => setConfirmOpen(false)} disabled={submitting}>
+                Kembali
               </Button>
             </div>
           </div>
         )}
       </Dialog>
 
-      {/* SUCCESS CONFIRMATION MODAL */}
-      <Dialog
-        isOpen={!!successInfo}
-        onClose={() => setSuccessInfo(null)}
-        title="Berhasil! Hadiahmu sudah diajukan."
-        className="max-w-md p-6"
-      >
+      <Dialog isOpen={!!successInfo} onClose={() => setSuccessInfo(null)} title=" " className="max-w-sm">
         {successInfo && (
-          <div className="space-y-5 text-center">
-            <div className="w-14 h-14 rounded-full bg-status-success/20 text-status-success flex items-center justify-center mx-auto">
-              <Sparkles className="w-7 h-7" />
-            </div>
-
-            <div className="space-y-1">
-              <h3 className="text-base font-bold text-text-primary">
-                {successInfo.rewardName}
-              </h3>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                Poinmu sudah digunakan dan hadiah sedang menunggu proses dari tim Mr.BOB. Kamu dapat memantau status fulfillment dan pengiriman di menu <strong>Hadiah Saya</strong>.
-              </p>
-            </div>
-
-            <div className="p-3 rounded-xl bg-card-elevated border border-border-subtle flex justify-between items-center text-xs font-mono">
-              <span className="text-text-secondary">Sisa Saldo Poin:</span>
-              <span className="font-bold text-brand-blue">
-                {formatPoints(successInfo.remainingBalance)} Poin
-              </span>
-            </div>
-
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setSuccessInfo(null)}
-                className="text-xs text-text-secondary"
-              >
-                Tutup
-              </Button>
-
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  setSuccessInfo(null);
-                  router.push("/creator/my-rewards");
-                }}
-                className="text-xs gap-1.5 shadow-md shadow-brand-blue/20"
-              >
-                <span>Lihat Hadiah Saya</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
-            </div>
+          <div className="flex flex-col items-center text-center gap-4 -mt-8">
+            <I3 name="wrapped_gift" size={112} />
+            <h2 className="text-2xl leading-tight font-extrabold">{successInfo.rewardName} segera diproses</h2>
+            <p>Sisa poinmu {formatPoints(successInfo.remainingBalance)}.</p>
+            <Button size="lg" className="w-full" onClick={() => router.push("/creator/my-rewards")}>
+              Lihat hadiahku
+            </Button>
           </div>
         )}
       </Dialog>

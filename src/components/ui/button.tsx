@@ -23,26 +23,21 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium transition-all duration-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 select-none outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:ring-offset-bg-main";
+      "tekan inline-flex items-center justify-center font-bold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 select-none";
 
     const variantStyles = {
-      primary:
-        "bg-brand-blue text-white hover:bg-brand-blue-hover active:scale-[0.98] shadow-lg shadow-brand-blue/20",
-      secondary:
-        "bg-card-surface text-text-primary border border-border-subtle hover:bg-card-elevated hover:border-border-subtle/80 active:scale-[0.98]",
-      outline:
-        "bg-transparent text-text-primary border border-border-subtle hover:bg-card-surface hover:border-brand-blue/50 active:scale-[0.98]",
-      danger:
-        "bg-brand-red text-white hover:bg-brand-red/90 active:scale-[0.98] shadow-lg shadow-brand-red/20",
-      ghost:
-        "bg-transparent text-text-secondary hover:text-text-primary hover:bg-card-surface/60",
+      primary: "bg-brand text-white hover:bg-brand-hover",
+      secondary: "bg-tint text-brand-ink hover:brightness-[.97]",
+      outline: "bg-card-surface text-text-primary border border-border-subtle hover:border-aksen",
+      danger: "bg-status-error/10 text-status-error hover:bg-status-error/15",
+      ghost: "bg-transparent text-text-secondary hover:text-text-primary hover:bg-card-elevated",
     };
 
     const sizeStyles = {
-      sm: "text-xs px-3.5 py-1.5 rounded-xl gap-1.5",
-      md: "text-sm px-5 py-2.5 rounded-xl gap-2",
-      lg: "text-base px-6 py-3.5 rounded-[14px] gap-2.5 font-semibold",
-      icon: "h-10 w-10 p-0 rounded-xl",
+      sm: "text-sm px-4 min-h-10 rounded-xl gap-1.5",
+      md: "text-sm px-5 min-h-11 rounded-xl gap-2",
+      lg: "text-base px-6 min-h-13 rounded-[14px] gap-2.5",
+      icon: "h-11 w-11 p-0 rounded-xl",
     };
 
     return (

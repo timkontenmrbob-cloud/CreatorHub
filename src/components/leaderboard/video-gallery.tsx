@@ -1,21 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { LeaderboardVideo } from "@/lib/types/leaderboard";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, ExternalLink, Image as ImageIcon, Play } from "lucide-react";
+import type { LeaderboardVideo } from "@/lib/types/leaderboard";
 import { normalizeVideoUrl } from "@/lib/video-url";
-import { Avatar } from "@/components/ui/avatar";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { formatPoints, formatViews } from "@/lib/utils";
 import { ThumbnailModal } from "@/components/admin/thumbnail-modal";
-import {
-  ExternalLink,
-  Eye,
-  Sparkles,
-  Shield,
-  Video as VideoIcon,
-  Image as ImageIcon,
-} from "lucide-react";
+import { Dialog } from "@/components/ui/dialog";
+import { I3 } from "@/components/ui/i3";
+import { formatPoints } from "@/lib/utils";
 
 interface VideoGalleryProps {
   videos: LeaderboardVideo[];
@@ -23,357 +15,199 @@ interface VideoGalleryProps {
   onThumbnailChange?: (videoId: string, newUrl: string | null) => void;
 }
 
-/**
- * Builds the official embed URL for TikTok or Instagram Reels.
- * Returns null if the URL is not embeddable.
- */
-function getEmbedUrl(rawUrl: string): {
-  embedUrl: string | null;
-  platform: "tiktok" | "instagram" | "other";
-} {
-  const norm = normalizeVideoUrl(rawUrl);
-  if (!norm.isValid || !norm.data) {
-    return { embedUrl: null, platform: "other" };
+/** Alamat pemutar resmi TikTok atau Instagram. Null kalau video tidak bisa diputar di dalam halaman. */
+function getEmbedUrl(rawUrl: string): string | null {
+  const { isValid, data } = normalizeVideoUrl(rawUrl);
+  if (!isValid || !data?.displayId) return null;
+  if (data.platform === "tiktok") {
+    return /^[0-9]+$/.test(data.displayId) ? `https://www.tiktok.com/embed/v2/${data.displayId}` : null;
   }
-
-  const { platform, displayId } = norm.data;
-
-  if (platform === "tiktok") {
-    if (/^[0-9]+$/.test(displayId)) {
-      return {
-        embedUrl: `https://www.tiktok.com/embed/v2/${displayId}`,
-        platform: "tiktok",
-      };
-    }
-    return { embedUrl: null, platform: "tiktok" };
-  }
-
-  if (platform === "instagram") {
-    if (displayId) {
-      return {
-        embedUrl: `https://www.instagram.com/reel/${displayId}/embed/`,
-        platform: "instagram",
-      };
-    }
-    return { embedUrl: null, platform: "instagram" };
-  }
-
-  return { embedUrl: null, platform: "other" };
+  return `https://www.instagram.com/reel/${data.displayId}/embed/`;
 }
 
-interface NativeVideoCardProps {
-  video: LeaderboardVideo;
-  isAdmin?: boolean;
-  onEditThumbnail?: (video: LeaderboardVideo) => void;
-}
+const LATAR = ["bg-tint", "bg-emas", "bg-info/12", "bg-status-success/12"];
+const namaPlatform = (v: LeaderboardVideo) => (v.platform.toLowerCase().includes("tiktok") ? "TikTok" : "Instagram Reels");
+const alamat = (v: LeaderboardVideo) => (/^https?:\/\//i.test(v.videoUrl) ? v.videoUrl : `https://${v.videoUrl}`);
 
-/**
- * Individual Native Video Card:
- * 1. Top Header: Ranking badge left, Platform badge right (outside video player)
- * 2. Middle: Clean 9:16 vertical video player with zero overlays
- * 3. Bottom: Creator info, verified views (left), points (right), and external link
- */
-function NativeVideoCard({ video: v, isAdmin, onEditThumbnail }: NativeVideoCardProps) {
-  const [isInView, setIsInView] = useState(() => typeof IntersectionObserver === "undefined");
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [hasError, setHasError] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  const { embedUrl, platform } = getEmbedUrl(v.videoUrl);
-  const isTiktok = v.platform.toLowerCase().includes("tiktok") || platform === "tiktok";
-  const platformName = isTiktok ? "TikTok" : "Instagram Reels";
-  const platformWatchText = isTiktok ? "Tonton di TikTok" : "Tonton di Instagram";
-  const safeWatchUrl = v.videoUrl.startsWith("http") ? v.videoUrl : `https://${v.videoUrl}`;
-
-  // 1. Performance: Lazy-load embedded player when approaching viewport
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setIsInView(true);
-            observer.disconnect();
-          }
-        });
-      },
-      { rootMargin: "250px 0px" } // Pre-load 250px before entering viewport
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  // 2. Fallback: Safety timer if embed hangs or fails to complete load
-  useEffect(() => {
-    if (!isInView || isLoaded || hasError || !embedUrl) return;
-
-    const timer = setTimeout(() => {
-      // If still not loaded after 9 seconds, display graceful fallback
-      setHasError(true);
-    }, 9000);
-
-    return () => clearTimeout(timer);
-  }, [isInView, isLoaded, hasError, embedUrl]);
-
-  // Rank badge styling
-  const isTop1 = v.rank === 1;
-  const isTop2 = v.rank === 2;
-  const isTop3 = v.rank === 3;
-
-  // 3. Privacy: Opted-out creators must NOT render identifying third-party embeds
-  if (v.isAnonymous) {
+function Sampul({ video, urutan }: { video: LeaderboardVideo; urutan: number }) {
+  const [gagal, setGagal] = useState<string | null>(null);
+  if (video.thumbnailUrl && gagal !== video.thumbnailUrl) {
     return (
-      <div
-        ref={cardRef}
-        className="flex flex-col w-full max-w-sm mx-auto rounded-2xl overflow-hidden bg-card-surface border border-border-subtle shadow-md"
-      >
-        {/* 1. TOP HEADER (OUTSIDE VIDEO PLAYER) */}
-        <div className="flex items-center justify-between px-3.5 py-2.5 bg-card-surface border-b border-border-subtle shrink-0">
-          <div className="px-2.5 py-1 rounded-xl text-xs font-mono font-bold bg-card-elevated text-text-secondary border border-border-subtle">
-            #{v.rank}
-          </div>
-          <Badge variant="neutral" size="sm" className="text-[10px] text-text-secondary">
-            {platformName}
-          </Badge>
-        </div>
-
-        {/* 2. MIDDLE — ANONYMOUS PRIVACY SHIELD (9:16 VERTICAL RATIO) */}
-        <div className="relative w-full aspect-[9/16] bg-[#0D111A] flex flex-col items-center justify-center p-6 text-center space-y-3 shrink-0">
-          <div className="w-14 h-14 rounded-2xl bg-card-elevated border border-border-subtle flex items-center justify-center text-brand-blue shadow-inner">
-            <Shield className="w-7 h-7" />
-          </div>
-          <div className="space-y-1">
-            <h4 className="text-sm font-bold text-text-primary">Kreator Anonim</h4>
-            <p className="text-xs text-text-secondary leading-relaxed">
-              Pratinjau video disembunyikan untuk melindungi privasi kreator.
-            </p>
-          </div>
-        </div>
-
-        {/* 3. BOTTOM — METRICS (OUTSIDE VIDEO PLAYER) */}
-        <div className="p-3.5 bg-card-surface border-t border-border-subtle flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1 text-text-secondary">
-            <Eye className="w-3.5 h-3.5 shrink-0" />
-            <span className="font-medium text-text-primary">{formatViews(v.views)}</span>
-            <span className="text-[10px]">views</span>
-          </div>
-          <div className="font-mono font-bold text-brand-blue">
-            +{formatPoints(v.points)} Poin
-          </div>
-        </div>
-      </div>
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={video.thumbnailUrl}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setGagal(video.thumbnailUrl ?? null)}
+        className="absolute inset-0 w-full h-full object-cover"
+      />
     );
   }
+  return (
+    <span className={`absolute inset-0 grid place-items-center ${LATAR[urutan % LATAR.length]}`}>
+      <I3 name="clapper_board" size={84} />
+    </span>
+  );
+}
+
+function Pemutar({ video }: { video: LeaderboardVideo }) {
+  const embed = getEmbedUrl(video.videoUrl);
+  const [siap, setSiap] = useState(false);
+  const [lama, setLama] = useState(false);
+
+  useEffect(() => {
+    if (siap || !embed) return;
+    const t = setTimeout(() => setLama(true), 9000);
+    return () => clearTimeout(t);
+  }, [siap, embed]);
 
   return (
-    <div
-      ref={cardRef}
-      className="flex flex-col w-full max-w-sm mx-auto rounded-2xl overflow-hidden bg-card-surface border border-border-subtle hover:border-brand-blue/40 transition-all duration-300 shadow-lg"
-    >
-      {/* 1. TOP HEADER (COMPLETELY OUTSIDE VIDEO PLAYER) */}
-      <div className="flex items-center justify-between px-3.5 py-2.5 bg-card-surface border-b border-border-subtle shrink-0">
-        {/* Ranking badge aligned left */}
-        <div
-          className={`px-2.5 py-1 rounded-xl text-xs font-mono font-bold flex items-center gap-1 border shadow-xs ${
-            isTop1
-              ? "bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-amber-500/10"
-              : isTop2
-              ? "bg-slate-300/20 text-slate-200 border-slate-300/40"
-              : isTop3
-              ? "bg-amber-700/20 text-amber-400 border-amber-600/40"
-              : "bg-card-elevated text-text-secondary border-border-subtle"
-          }`}
-        >
-          {isTop1 ? "🥇 #1" : isTop2 ? "🥈 #2" : isTop3 ? "🥉 #3" : `#${v.rank}`}
-        </div>
-
-        {/* Platform badge & optional Admin thumbnail button aligned right */}
-        <div className="flex items-center gap-1.5">
-          {isAdmin && onEditThumbnail && (
-            <button
-              type="button"
-              onClick={() => onEditThumbnail(v)}
-              className="px-2 py-0.5 rounded-lg bg-card-elevated hover:bg-brand-blue/20 hover:text-brand-blue border border-border-subtle text-[10px] text-text-secondary flex items-center gap-1 cursor-pointer transition-colors"
-              title="Atur fallback thumbnail video ini"
-            >
-              <ImageIcon className="w-3 h-3" />
-              <span className="hidden sm:inline">Thumbnail</span>
-            </button>
-          )}
-
-          <Badge
-            variant={isTiktok ? "neutral" : "brand"}
-            size="sm"
-            className={`text-[10px] font-semibold border ${
-              isTiktok
-                ? "bg-black/60 text-cyan-300 border-cyan-500/30"
-                : "bg-gradient-to-r from-purple-600/20 to-pink-600/20 text-pink-300 border-pink-500/30"
-            }`}
-          >
-            {platformName}
-          </Badge>
-        </div>
-      </div>
-
-      {/* 2. MIDDLE — NATIVE VIDEO PLAYER (9:16 VERTICAL RATIO, ZERO OVERLAYS) */}
-      <div className="relative w-full aspect-[9/16] bg-black overflow-hidden flex items-center justify-center shrink-0">
-        {embedUrl && !hasError ? (
-          isInView ? (
-            <>
-              {/* Native Embed iframe (no autoplay; platform handles native paused preview) */}
-              <iframe
-                src={embedUrl}
-                title={`Video ${v.rank} - ${v.creatorName}`}
-                className={`w-full h-full border-0 transition-opacity duration-300 ${
-                  isLoaded ? "opacity-100" : "opacity-0"
-                }`}
-                allow="encrypted-media; fullscreen; picture-in-picture"
-                sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
-                scrolling="no"
-                loading="lazy"
-                onLoad={() => setIsLoaded(true)}
-                onError={() => setHasError(true)}
-              />
-
-              {/* Loading Placeholder while iframe initializes */}
-              {!isLoaded && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center space-y-2.5 bg-[#0B0E14] z-1 animate-pulse">
-                  <div className="w-10 h-10 rounded-full bg-brand-blue/10 flex items-center justify-center text-brand-blue">
-                    <VideoIcon className="w-5 h-5" />
-                  </div>
-                  <p className="text-xs text-text-secondary">Memuat pemutar {platformName}...</p>
-                </div>
-              )}
-            </>
-          ) : (
-            /* Preserved dimensions placeholder before approaching viewport */
-            <div className="w-full h-full bg-[#0B0E14]" />
-          )
+    <div className="flex flex-col gap-3.5">
+      <div className="relative mx-auto w-full max-w-[325px] h-[min(58dvh,578px)] rounded-[20px] overflow-hidden bg-card-elevated">
+        {embed ? (
+          <>
+            {!siap && <span className="sk absolute inset-0" />}
+            {lama && !siap && (
+              <span className="absolute inset-0 grid place-items-center p-6 text-center text-sm font-semibold">
+                Masih memuat, koneksi sedang lambat. Kamu juga bisa menontonnya langsung di {namaPlatform(video)}.
+              </span>
+            )}
+            <iframe
+              src={embed}
+              title={`Video ${video.creatorName}`}
+              className={`relative w-full h-full border-0 transition-opacity ${siap ? "opacity-100" : "opacity-0"}`}
+              allow="encrypted-media; fullscreen; picture-in-picture"
+              sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
+              onLoad={() => setSiap(true)}
+            />
+          </>
         ) : (
-          /* Functional Fallback when embedding is refused or timed out */
-          <div className="w-full h-full bg-card-surface flex flex-col items-center justify-center p-6 text-center space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-card-elevated border border-border-subtle flex items-center justify-center text-brand-blue">
-              <ExternalLink className="w-5 h-5" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-xs font-bold text-text-primary">Pratinjau {platformName}</p>
-              <p className="text-[11px] text-text-secondary leading-relaxed">
-                Video tidak dapat diputar langsung di galeri web.
-              </p>
-            </div>
-            <a
-              href={safeWatchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3.5 py-1.5 rounded-lg bg-brand-blue hover:bg-brand-blue-hover text-white text-xs font-semibold flex items-center gap-1 shadow-sm transition-all"
-            >
-              <span>{platformWatchText}</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          </div>
+          <span className="absolute inset-0 grid place-items-center p-6 text-center text-sm font-semibold">
+            Video ini hanya bisa ditonton di {namaPlatform(video)}.
+          </span>
         )}
       </div>
-
-      {/* 3. BOTTOM — CREATOR INFORMATION (OUTSIDE VIDEO PLAYER) */}
-      <div className="p-3.5 bg-card-surface border-t border-border-subtle flex flex-col gap-2.5 flex-1 justify-between">
-        {/* Creator avatar, name, and username */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Avatar name={v.creatorName} src={v.creatorAvatar || undefined} size="sm" />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-text-primary truncate">
-              {v.creatorName}
-            </p>
-            {v.creatorHandle && (
-              <p className="text-[11px] text-text-secondary truncate">{v.creatorHandle}</p>
-            )}
-          </div>
-        </div>
-
-        {/* Verified views on the left, Earned points on the right */}
-        <div className="flex items-center justify-between text-xs pt-1 border-t border-border-subtle/50">
-          <span className="flex items-center gap-1 text-text-secondary">
-            <Eye className="w-3.5 h-3.5 text-text-secondary/70" />
-            <span className="font-semibold text-text-primary">{formatViews(v.views)}</span>
-            <span className="text-[10px] text-text-secondary/70">views</span>
-          </span>
-
-          <span className="font-mono font-bold text-brand-blue">
-            +{formatPoints(v.points)} Poin
-          </span>
-        </div>
-
-        {/* Original platform video link below */}
-        <a
-          href={safeWatchUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full py-1.5 px-3 rounded-xl bg-card-elevated hover:bg-card-elevated/80 border border-border-subtle hover:border-brand-blue/40 text-text-primary hover:text-brand-blue text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-        >
-          <span>{platformWatchText}</span>
-          <ExternalLink className="w-3.5 h-3.5" />
-        </a>
+      <div className="flex items-center justify-between">
+        <b className="text-[17px]">{formatPoints(video.views)} views</b>
+        <span className="emas">+{formatPoints(video.points)} Poin</span>
       </div>
+      <a
+        href={alamat(video)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="tekan flex items-center justify-center gap-2 min-h-12 rounded-xl bg-tint text-brand-ink font-bold"
+      >
+        Tonton di {namaPlatform(video)}
+        <ExternalLink size={18} strokeWidth={2.6} />
+      </a>
     </div>
   );
 }
 
-export function VideoGallery({
-  videos,
-  isAdmin = false,
-  onThumbnailChange,
-}: VideoGalleryProps) {
-  // Admin thumbnail editing state (kept as optional fallback management)
-  const [editingVideo, setEditingVideo] = useState<LeaderboardVideo | null>(null);
+export function VideoGallery({ videos, isAdmin = false, onThumbnailChange }: VideoGalleryProps) {
+  const [dibuka, setDibuka] = useState<LeaderboardVideo | null>(null);
+  const [gantiSampul, setGantiSampul] = useState<LeaderboardVideo | null>(null);
+  const rak = useRef<HTMLDivElement>(null);
 
-  if (!videos || videos.length === 0) {
+  const geser = (arah: 1 | -1) => {
+    const el = rak.current;
+    if (!el) return;
+    const diam = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: arah * el.clientWidth * 0.88, behavior: diam ? "auto" : "smooth" });
+  };
+
+  if (videos.length === 0) {
     return (
-      <Card className="p-12 text-center bg-card-surface border-border-subtle rounded-2xl space-y-3">
-        <div className="w-12 h-12 rounded-full bg-brand-blue/10 text-brand-blue flex items-center justify-center mx-auto">
-          <Sparkles className="w-6 h-6" />
-        </div>
-        <h3 className="text-base font-bold text-text-primary">
-          Belum ada konten yang masuk leaderboard periode ini.
-        </h3>
-        <p className="text-xs text-text-secondary max-w-md mx-auto">
-          Yuk, mulai bikin konten dan kumpulkan poin!
-        </p>
-      </Card>
+      <div className="rounded-[22px] bg-card-surface border border-border-subtle py-12 px-6 text-center font-semibold">
+        Belum ada konten yang masuk leaderboard periode ini.
+      </div>
     );
   }
 
+  const panah = "tekan w-12 h-12 rounded-full bg-card-surface border border-border-subtle grid place-items-center";
+
   return (
-    <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-        {videos.map((v) => (
-          <NativeVideoCard
-            key={v.id}
-            video={v}
-            isAdmin={isAdmin}
-            onEditThumbnail={(vid) => setEditingVideo(vid)}
-          />
+    <div className="flex flex-col gap-4 min-w-0">
+      <div
+        ref={rak}
+        className="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-pl-4 -mx-4 px-4 [scrollbar-width:none] lg:grid lg:grid-cols-5 lg:gap-x-4 lg:gap-y-7 lg:mx-0 lg:px-0 lg:overflow-visible"
+      >
+        {videos.map((v, i) => (
+          <div key={v.id} className="basis-[56%] sm:basis-[30%] shrink-0 snap-start min-w-0 flex flex-col gap-2.5">
+            <button
+              type="button"
+              disabled={v.isAnonymous}
+              onClick={() => setDibuka(v)}
+              aria-label={v.isAnonymous ? "Video disembunyikan kreatornya" : `Putar video ${v.creatorName}`}
+              className="tekan relative w-full aspect-[9/16] rounded-[20px] overflow-hidden"
+            >
+              {v.isAnonymous ? (
+                <span className="absolute inset-0 bg-card-elevated grid place-items-center">
+                  <I3 name="shield" size={72} />
+                </span>
+              ) : (
+                <>
+                  <Sampul video={v} urutan={i} />
+                  <span className="absolute right-3 bottom-3 w-12.5 h-12.5 rounded-full bg-white/95 text-brand grid place-items-center shadow-[0_8px_24px_rgba(31,29,43,.22)]">
+                    <Play size={22} fill="currentColor" className="ml-0.5" />
+                  </span>
+                </>
+              )}
+              <span className="pita absolute top-2.5 left-3">{v.rank}</span>
+            </button>
+            <div>
+              <b className="block text-[17px] leading-tight truncate">{v.isAnonymous ? "Kreator anonim" : v.creatorName}</b>
+              <span className="text-sm text-text-secondary">{namaPlatform(v)}</span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <b className="text-sm">{formatPoints(v.views)} views</b>
+              <span className="emas text-sm !px-2.5 !py-1">+{formatPoints(v.points)} Poin</span>
+            </div>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setGantiSampul(v)}
+                className="tekan min-h-11 rounded-xl border border-border-subtle bg-card-surface text-sm font-bold flex items-center justify-center gap-2"
+              >
+                <ImageIcon size={17} />
+                Ganti gambar
+              </button>
+            )}
+          </div>
         ))}
       </div>
+      <div className="flex lg:hidden items-center justify-between">
+        <button type="button" className={panah} aria-label="Video sebelumnya" onClick={() => geser(-1)}>
+          <ChevronLeft size={22} strokeWidth={2.6} />
+        </button>
+        <button type="button" className={panah} aria-label="Video berikutnya" onClick={() => geser(1)}>
+          <ChevronRight size={22} strokeWidth={2.6} />
+        </button>
+      </div>
 
-      {/* Admin Thumbnail Fallback Management Modal */}
-      {editingVideo && (
+      <Dialog
+        isOpen={!!dibuka}
+        onClose={() => setDibuka(null)}
+        title={dibuka?.creatorName}
+        description={dibuka ? namaPlatform(dibuka) : undefined}
+        className="max-w-sm"
+      >
+        {dibuka && <Pemutar key={dibuka.id} video={dibuka} />}
+      </Dialog>
+
+      {gantiSampul && (
         <ThumbnailModal
-          isOpen={Boolean(editingVideo)}
-          onClose={() => setEditingVideo(null)}
-          submissionId={editingVideo.id}
-          videoUrl={editingVideo.videoUrl}
-          platform={editingVideo.platform}
-          creatorName={editingVideo.creatorName}
-          currentThumbnailUrl={editingVideo.thumbnailUrl}
-          onSuccess={(newUrl) => {
-            if (onThumbnailChange) {
-              onThumbnailChange(editingVideo.id, newUrl);
-            }
-          }}
+          isOpen
+          onClose={() => setGantiSampul(null)}
+          submissionId={gantiSampul.id}
+          videoUrl={gantiSampul.videoUrl}
+          platform={gantiSampul.platform}
+          creatorName={gantiSampul.creatorName}
+          currentThumbnailUrl={gantiSampul.thumbnailUrl}
+          onSuccess={(newUrl) => onThumbnailChange?.(gantiSampul.id, newUrl)}
         />
       )}
-    </>
+    </div>
   );
 }

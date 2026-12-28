@@ -1,19 +1,19 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { LucideIcon } from "lucide-react";
+import { I3 } from "./i3";
 import { Button } from "./button";
 
 export interface EmptyStateProps {
-  icon?: LucideIcon;
+  icon?: string;
   title: string;
-  description: string;
+  description?: string;
   actionLabel?: string;
   onAction?: () => void;
   className?: string;
 }
 
 export function EmptyState({
-  icon: Icon,
+  icon,
   title,
   description,
   actionLabel,
@@ -23,24 +23,18 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-[20px] bg-card-surface/50 border border-border-subtle/80 border-dashed",
+        "flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-[22px] bg-card-surface border border-border-subtle",
         className
       )}
     >
-      {Icon && (
-        <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-card-elevated border border-border-subtle text-brand-blue mb-4 shadow-inner">
-          <Icon className="w-7 h-7" />
-        </div>
-      )}
-      <h4 className="text-base font-semibold text-text-primary tracking-tight">
+      {icon && <I3 name={icon} size={72} className="mb-4" />}
+      <h4 className="text-lg font-bold">
         {title}
       </h4>
-      <p className="text-sm text-text-secondary max-w-sm mt-1.5 leading-relaxed">
-        {description}
-      </p>
+      {description && <p className="text-sm text-text-secondary max-w-sm mt-1">{description}</p>}
       {actionLabel && onAction && (
         <div className="mt-6">
-          <Button variant="primary" size="sm" onClick={onAction}>
+          <Button variant="primary" onClick={onAction}>
             {actionLabel}
           </Button>
         </div>

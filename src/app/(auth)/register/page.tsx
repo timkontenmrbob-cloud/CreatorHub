@@ -1,19 +1,10 @@
-"use client";
-
-import React, { Suspense } from "react";
+import { Suspense } from "react";
+import { AuthCardLoading } from "@/components/auth/auth-card";
 import { EmailAuthCard } from "@/components/auth/email-auth-card";
-import { Card } from "@/components/ui/card";
-import { Loader2 } from "lucide-react";
 
 export default function RegisterPage() {
   return (
-    <Suspense
-      fallback={
-        <Card className="p-8 flex justify-center">
-          <Loader2 className="w-6 h-6 animate-spin text-brand-blue" />
-        </Card>
-      }
-    >
+    <Suspense fallback={<AuthCardLoading />}>
       <EmailAuthCard mode="register" />
     </Suspense>
   );

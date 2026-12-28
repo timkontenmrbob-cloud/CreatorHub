@@ -1,79 +1,111 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: var(--font-plus-jakarta-sans), var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+/* Semua warna lewat variabel supaya tema terang dan gelap sama-sama jalan. */
+@theme inline {
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 
-  --color-bg-main: #0B0D11;
-  --color-bg-secondary: #101319;
-  --color-card-surface: #171A21;
-  --color-card-elevated: #20242D;
-  --color-border-subtle: #292E39;
+  --color-bg-main: var(--bg);
+  --color-bg-secondary: var(--soft);
+  --color-card-surface: var(--card);
+  --color-card-elevated: var(--soft);
+  --color-border-subtle: var(--line);
+  --color-track: var(--track);
 
-  --color-brand-blue: #397BE8;
-  --color-brand-blue-hover: #568EF0;
-  --color-brand-red: #EF5964;
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brandink);
+  --color-tint: var(--tint);
+  --color-aksen: var(--aksen);
+  --color-hero: var(--hero);
+  --color-emas: var(--emas);
+  --color-emas-ink: var(--emasink);
+  --color-kaki: var(--kaki);
 
-  --color-text-primary: #F5F7FB;
-  --color-text-secondary: #AAB2C2;
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--mute);
 
-  --color-status-success: #42BA83;
-  --color-status-warning: #F0B35C;
-  --color-status-error: #EF6874;
+  --color-status-success: var(--hijauink);
+  --color-status-warning: var(--oranyeink);
+  --color-status-error: var(--merahink);
+  --color-info: var(--biruink);
 
-  --radius-card-main: 20px;
+  --radius-card-main: 22px;
   --radius-card-sub: 16px;
-  --radius-btn: 14px;
-  --radius-input: 12px;
-  --radius-modal: 20px;
+}
+
+@theme {
+  --text-xs: 13px;
+  --text-xs--line-height: 1.45;
+  --text-sm: 15px;
+  --text-sm--line-height: 1.45;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
 }
 
 :root {
+  color-scheme: light;
+  --brand: #D81114; --brand-hover: #B90C10; --brandink: #C20D12;
+  --tint: #FDEBE9; --aksen: #E5766C; --hero: #FCEDEB;
+  --line: #E7E7ED; --bg: #F6F6F9; --card: #FFFFFF; --ink: #1F1D2B; --mute: #62606E;
+  --track: #EEEEF3; --soft: #F3F3F7;
+  --emas: #FFF1C7; --emasink: #7A4A00;
+  --hijauink: #166534; --oranyeink: #8A4500; --merahink: #B42318; --biruink: #1D4ED8;
+  --obrolan: #FADFDC; --gelembung: #FFFFFF; --gelembungku: #CDEFC8; --kaca: rgba(255, 255, 255, .74);
+  --kaki: #251513; --bayang: 63, 25, 21;
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+[data-theme="dark"] {
   color-scheme: dark;
-  --bg-main: #0B0D11;
-  --bg-secondary: #101319;
-  --card-surface: #171A21;
-  --card-elevated: #20242D;
-  --border-subtle: #292E39;
-  --brand-blue: #397BE8;
-  --brand-blue-hover: #568EF0;
-  --brand-red: #EF5964;
-  --text-primary: #F5F7FB;
-  --text-secondary: #AAB2C2;
-  --status-success: #42BA83;
-  --status-warning: #F0B35C;
-  --status-error: #EF6874;
+  --brandink: #FF9A90; --tint: #3B1916; --aksen: #D0635A; --hero: #2E1D1C;
+  --line: #2D2A38; --bg: #121118; --card: #1C1A24; --ink: #F3F2F7; --mute: #A9A7B4;
+  --track: #2A2734; --soft: #24212E;
+  --emas: #3A2D10; --emasink: #FFD572;
+  --hijauink: #86EFAC; --oranyeink: #FFBE85; --merahink: #FFA198; --biruink: #A5C4FF;
+  --obrolan: #1E1518; --gelembung: #2A2734; --gelembungku: #1F4B35; --kaca: rgba(44, 38, 54, .82);
+  --kaki: #170C0B; --bayang: 0, 0, 0;
 }
 
-html, body {
-  background-color: #0B0D11;
-  color: #F5F7FB;
-  font-family: var(--font-sans);
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
-  scroll-behavior: smooth;
+html { -webkit-text-size-adjust: 100%; background: var(--bg); color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { font-family: var(--font-sans); min-height: 100vh; margin: 0; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { text-wrap: balance; }
+button, a, summary { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled), summary { cursor: pointer; }
+::selection { background: #F3BAB1; color: #1F1D2B; }
+:focus-visible { outline: 3px solid var(--aksen); outline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--mute) 40%, transparent) transparent; }
+/* iPhone memperbesar layar kalau huruf isian di bawah 16px. */
+@media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
+input[type="number"] { appearance: textfield; }
+input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
+
+/* Logo berganti sendiri mengikuti tema. */
+.logo-gelap { display: none; }
+[data-theme="dark"] .logo-gelap { display: block; }
+[data-theme="dark"] .logo-terang { display: none; }
+
+/* Di dalam layer supaya kelas Tailwind seperti hidden tetap menang. */
+@layer components {
+  .emas { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 13px; border-radius: 99px; background: var(--emas); color: var(--emasink); font-weight: 700; white-space: nowrap; }
+  .tekan { transition: transform .28s var(--spring), background-color .2s, border-color .2s; }
+  .tekan:active { transform: scale(.96); }
+  .pita { width: 36px; height: 48px; flex: none; background: url(/brand/pita.png) center / contain no-repeat; display: grid; place-items: center; padding-bottom: 9px; font-weight: 800; font-size: 17px; color: #5B3600; }
 }
 
-/* Custom scrollbars matching dark theme */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+/* Halaman muncul halus dan berurutan. */
+@keyframes naik { from { opacity: 0; transform: translateY(10px); } }
+@keyframes muncul { from { opacity: 0; transform: scale(.94); } }
+@keyframes redup { from { opacity: 0; } }
+@keyframes kilat { to { background-position: -200% 0; } }
+.muncul { animation: muncul .28s var(--ease-out); }
+.redup { animation: redup .2s var(--ease-out); }
+.stag > * { animation: naik .32s var(--ease-out) backwards; }
+.stag > *:nth-child(2) { animation-delay: 50ms; }
+.stag > *:nth-child(3) { animation-delay: 100ms; }
+.stag > *:nth-child(n+4) { animation-delay: 150ms; }
+.sk { background: linear-gradient(90deg, var(--track) 25%, var(--soft) 50%, var(--track) 75%); background-size: 200% 100%; animation: kilat 1.2s linear infinite; border-radius: 16px; }
 
-::-webkit-scrollbar-track {
-  background: #101319;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #292E39;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #397BE8;
-}
-
-/* Prevent text size adjustment */
-html {
-  -webkit-text-size-adjust: 100%;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
 }

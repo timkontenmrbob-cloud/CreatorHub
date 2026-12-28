@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,17 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Dialog } from "@/components/ui/dialog";
-import {
-  ShieldCheck,
-  Search,
-  UserCheck,
-  UserMinus,
-  History,
-  Lock,
-  RefreshCw,
-  AlertCircle,
-  CheckCircle2,
-} from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
+import { PageTitle } from "@/components/ui/page-title";
+import { formatShortDateWIB } from "@/lib/utils";
+import { Search } from "lucide-react";
 
 interface TeamUser {
   id: string;
@@ -64,7 +58,7 @@ export default function AdminTeamPage() {
         setToastMessage({ type: "error", text: err.error || "Gagal memuat data tim." });
       }
     } catch {
-      setToastMessage({ type: "error", text: "Terjadi kesalahan jaringan." });
+      setToastMessage({ type: "error", text: "Koneksinya terputus. Coba lagi." });
     } finally {
       setLoading(false);
     }
@@ -87,7 +81,7 @@ export default function AdminTeamPage() {
         }
       } catch {
         if (!ignore) {
-          setToastMessage({ type: "error", text: "Terjadi kesalahan jaringan." });
+          setToastMessage({ type: "error", text: "Koneksinya terputus. Coba lagi." });
         }
       } finally {
         if (!ignore) {
@@ -142,7 +136,7 @@ export default function AdminTeamPage() {
     } catch {
       setToastMessage({
         type: "error",
-        text: "Terjadi kendala saat menghubungi server.",
+        text: "Koneksinya terputus. Coba lagi.",
       });
     } finally {
       setIsSubmitting(false);
@@ -155,399 +149,92 @@ export default function AdminTeamPage() {
       u.email.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const totalUsers = users.length;
-  const superAdminCount = users.filter((u) => u.isSuperAdmin).length;
-  const adminCount = users.filter((u) => u.role === "admin").length;
-  const creatorCount = users.filter((u) => u.role === "creator").length;
+  const tim = filteredUsers.filter((u) => u.role !== "creator");
+  const kreator = filteredUsers.filter((u) => u.role === "creator");
+  const mencari = searchQuery.trim().length > 0;
+
+  const baris = (u: TeamUser) => (
+    <div key={u.id} className="flex items-center gap-3.5 py-3.5 border-t border-border-subtle first:border-0">
+      <Avatar name={u.fullName} src={u.avatarUrl} size="lg" />
+      <span className="flex-1 min-w-0">
+        <b className="block truncate">{u.fullName}</b>
+        <span className="block text-sm text-text-secondary truncate">{u.email}</span>
+      </span>
+      {u.isSuperAdmin ? (
+        <Badge variant="warning">Admin utama</Badge>
+      ) : (
+        <Button variant={u.role === "admin" ? "outline" : "secondary"} onClick={() => handleActionClick(u, u.role === "admin" ? "revoke" : "assign")}>
+          {u.role === "admin" ? "Cabut akses" : "Jadikan admin"}
+        </Button>
+      )}
+    </div>
+  );
 
   return (
     <ProtectedRoute requiredRole="super_admin">
-      <div className="space-y-8 pb-16">
-        {/* Toast Alert */}
+      <div className="max-w-3xl flex flex-col gap-4 lg:gap-5">
+        <PageTitle>Tim admin</PageTitle>
         {toastMessage && (
-          <div
-            className={`p-4 rounded-2xl border flex items-center justify-between ${
-              toastMessage.type === "success"
-                ? "bg-status-success/10 border-status-success/30 text-status-success"
-                : "bg-status-error/10 border-status-error/30 text-status-error"
-            }`}
-          >
-            <div className="flex items-center gap-3 text-xs font-semibold">
-              {toastMessage.type === "success" ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-              ) : (
-                <AlertCircle className="w-4 h-4 shrink-0" />
-              )}
-              <span>{toastMessage.text}</span>
-            </div>
-            <button
-              onClick={() => setToastMessage(null)}
-              className="text-xs hover:opacity-75 font-bold px-2 py-1"
-            >
-              ✕
-            </button>
-          </div>
+          <Notice type={toastMessage.type} onClose={() => setToastMessage(null)}>
+            {toastMessage.text}
+          </Notice>
+        )}
+        <Input
+          aria-label="Cari orang"
+          placeholder="Cari nama atau email untuk dijadikan admin"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          leftIcon={<Search className="w-4.5 h-4.5" />}
+        />
+        {loading ? (
+          <div className="sk h-72" />
+        ) : (
+          <>
+            {tim.length > 0 && <Card className="px-4 sm:px-6 py-1">{tim.map(baris)}</Card>}
+            {mencari && kreator.length > 0 && <Card className="px-4 sm:px-6 py-1">{kreator.map(baris)}</Card>}
+            {mencari && filteredUsers.length === 0 && <EmptyState icon="person" title="Tidak ketemu" />}
+            {auditLogs.length > 0 && !mencari && (
+              <section className="flex flex-col gap-3">
+                <h2 className="text-lg font-bold">Riwayat akses</h2>
+                <Card className="px-4 sm:px-6 py-1">
+                  {auditLogs.map((log) => (
+                    <div key={log.id} className="flex items-center gap-3.5 py-3.5 border-t border-border-subtle first:border-0">
+                      <span className="flex-1 min-w-0">
+                        <b className="block truncate">{log.target_email}</b>
+                        <span className="block text-sm text-text-secondary">
+                          {log.action === "assign_admin" ? "Dijadikan admin" : "Aksesnya dicabut"} oleh {log.performed_by_email}
+                          {log.notes && `. ${log.notes}`}
+                        </span>
+                      </span>
+                      <span className="text-sm text-text-secondary whitespace-nowrap">{formatShortDateWIB(log.created_at)}</span>
+                    </div>
+                  ))}
+                </Card>
+              </section>
+            )}
+          </>
         )}
 
-        {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="p-1.5 rounded-lg bg-status-warning/15 text-status-warning border border-status-warning/30">
-                <ShieldCheck className="w-4 h-4" />
-              </span>
-              <span className="text-xs font-bold text-status-warning uppercase tracking-wider">
-                Super Admin Privilege
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary">
-              Admin & Team Management
-            </h1>
-            <p className="text-xs sm:text-sm text-text-secondary mt-1">
-              Kelola hak akses administrator Mr.BOB dan pantau riwayat audit perubahan wewenang tim.
-            </p>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={loadTeamData}
-            disabled={loading}
-            className="self-start md:self-auto gap-2"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Segarkan Data</span>
-          </Button>
-        </div>
-
-        {/* KPI Stat Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="p-4 bg-card-surface border-border-subtle">
-            <span className="text-xs text-text-secondary">Total Pengguna</span>
-            <div className="text-2xl font-black text-text-primary mt-1 font-mono">
-              {totalUsers}
-            </div>
-            <span className="text-[10px] text-text-secondary/70">Terdaftar di platform</span>
-          </Card>
-          <Card className="p-4 bg-card-surface border-border-subtle">
-            <span className="text-xs text-text-secondary">Super Admin</span>
-            <div className="text-2xl font-black text-status-warning mt-1 font-mono">
-              {superAdminCount}
-            </div>
-            <span className="text-[10px] text-status-warning/70">leadersosmed@gmail.com</span>
-          </Card>
-          <Card className="p-4 bg-card-surface border-border-subtle">
-            <span className="text-xs text-text-secondary">Admin Aktif</span>
-            <div className="text-2xl font-black text-brand-blue mt-1 font-mono">
-              {adminCount}
-            </div>
-            <span className="text-[10px] text-text-secondary/70">Diberikan hak verifikasi</span>
-          </Card>
-          <Card className="p-4 bg-card-surface border-border-subtle">
-            <span className="text-xs text-text-secondary">Creator Biasa</span>
-            <div className="text-2xl font-black text-text-primary mt-1 font-mono">
-              {creatorCount}
-            </div>
-            <span className="text-[10px] text-text-secondary/70">Hak akses standar</span>
-          </Card>
-        </div>
-
-        {/* User Search & Filter */}
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari berdasarkan nama atau email..."
-                className="pl-10"
-              />
-            </div>
-            <span className="text-xs text-text-secondary self-center">
-              Menampilkan {filteredUsers.length} pengguna
-            </span>
-          </div>
-
-          {/* Users Table */}
-          <Card className="p-0 overflow-hidden border-border-subtle bg-card-surface">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-bg-secondary/70 border-b border-border-subtle text-text-secondary uppercase text-[10px] tracking-wider">
-                  <tr>
-                    <th className="px-5 py-3 font-semibold">Pengguna</th>
-                    <th className="px-5 py-3 font-semibold">Email</th>
-                    <th className="px-5 py-3 font-semibold">Hak Akses Saat Ini</th>
-                    <th className="px-5 py-3 font-semibold">Terdaftar</th>
-                    <th className="px-5 py-3 font-semibold text-right">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-subtle/50 text-text-secondary">
-                  {loading ? (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-8 text-center">
-                        Memuat data tim dan pengguna...
-                      </td>
-                    </tr>
-                  ) : filteredUsers.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-8 text-center">
-                        Tidak ada pengguna yang cocok dengan pencarian.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredUsers.map((u) => {
-                      const isSuper = u.isSuperAdmin;
-                      const isAdmin = u.role === "admin";
-
-                      return (
-                        <tr
-                          key={u.id}
-                          className="hover:bg-card-elevated/50 transition-colors"
-                        >
-                          <td className="px-5 py-3.5">
-                            <div className="flex items-center gap-3">
-                              <Avatar name={u.fullName} src={u.avatarUrl} size="sm" />
-                              <div className="flex flex-col">
-                                <span className="font-bold text-text-primary text-xs truncate max-w-[160px]">
-                                  {u.fullName}
-                                </span>
-                                <span className="text-[10px] text-text-secondary/70 font-mono">
-                                  UID: {u.id.slice(0, 8)}...
-                                </span>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-5 py-3.5 font-mono text-[11px] text-text-primary">
-                            {u.email}
-                          </td>
-                          <td className="px-5 py-3.5">
-                            {isSuper ? (
-                              <Badge variant="warning" size="sm" className="font-mono text-[10px]">
-                                Super Admin
-                              </Badge>
-                            ) : isAdmin ? (
-                              <Badge variant="brand" size="sm" className="font-mono text-[10px]">
-                                Admin
-                              </Badge>
-                            ) : (
-                              <Badge variant="outline" size="sm" className="font-mono text-[10px]">
-                                Creator
-                              </Badge>
-                            )}
-                          </td>
-                          <td className="px-5 py-3.5 text-text-secondary text-[11px]">
-                            {new Date(u.createdAt).toLocaleDateString("id-ID", {
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                            })}
-                          </td>
-                          <td className="px-5 py-3.5 text-right">
-                            {isSuper ? (
-                              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-status-warning/10 border border-status-warning/20 text-status-warning text-[10px] font-semibold">
-                                <Lock className="w-3 h-3" />
-                                <span>Terlindungi</span>
-                              </div>
-                            ) : isAdmin ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleActionClick(u, "revoke")}
-                                className="text-status-error border-status-error/30 hover:bg-status-error/10 hover:border-status-error/50 text-[11px] h-8 px-3"
-                              >
-                                <UserMinus className="w-3.5 h-3.5 mr-1" />
-                                <span>Cabut Akses</span>
-                              </Button>
-                            ) : (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => handleActionClick(u, "assign")}
-                                className="hover:border-brand-blue/50 text-[11px] h-8 px-3"
-                              >
-                                <UserCheck className="w-3.5 h-3.5 mr-1 text-brand-blue" />
-                                <span>Jadikan Admin</span>
-                              </Button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </div>
-
-        {/* Audit Logs Section */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-brand-blue" />
-            <h2 className="text-base font-bold text-text-primary">
-              Riwayat Perubahan Hak Akses (Audit Trail)
-            </h2>
-          </div>
-
-          <Card className="p-0 overflow-hidden border-border-subtle bg-card-surface">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-bg-secondary/70 border-b border-border-subtle text-text-secondary uppercase text-[10px] tracking-wider">
-                  <tr>
-                    <th className="px-5 py-3 font-semibold">Waktu (WIB)</th>
-                    <th className="px-5 py-3 font-semibold">Target Pengguna</th>
-                    <th className="px-5 py-3 font-semibold">Tindakan</th>
-                    <th className="px-5 py-3 font-semibold">Dilakukan Oleh</th>
-                    <th className="px-5 py-3 font-semibold">Catatan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-subtle/50 text-text-secondary">
-                  {auditLogs.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-6 text-center text-xs text-text-secondary">
-                        Belum ada riwayat perubahan wewenang yang tercatat.
-                      </td>
-                    </tr>
-                  ) : (
-                    auditLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-card-elevated/40">
-                        <td className="px-5 py-3 text-[11px] font-mono text-text-secondary">
-                          {new Date(log.created_at).toLocaleString("id-ID", {
-                            timeZone: "Asia/Jakarta",
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}{" "}
-                          WIB
-                        </td>
-                        <td className="px-5 py-3 font-mono text-[11px] text-text-primary">
-                          {log.target_email}
-                        </td>
-                        <td className="px-5 py-3">
-                          {log.action === "assign_admin" ? (
-                            <Badge variant="brand" size="sm" className="text-[10px]">
-                              Pemberian Akses Admin
-                            </Badge>
-                          ) : (
-                            <Badge variant="error" size="sm" className="text-[10px]">
-                              Pencabutan Akses Admin
-                            </Badge>
-                          )}
-                        </td>
-                        <td className="px-5 py-3 text-[11px] font-mono text-text-secondary">
-                          {log.performed_by_email}
-                        </td>
-                        <td className="px-5 py-3 text-[11px] text-text-secondary/80">
-                          {log.notes || "—"}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </div>
-
-        {/* Confirmation Modal */}
         <Dialog
-          isOpen={Boolean(selectedUser && actionType)}
+          isOpen={!!(selectedUser && actionType)}
           onClose={() => {
-            if (!isSubmitting) {
-              setSelectedUser(null);
-              setActionType(null);
-            }
+            if (isSubmitting) return;
+            setSelectedUser(null);
+            setActionType(null);
           }}
-          title={
-            actionType === "assign"
-              ? "Konfirmasi Pemberian Akses Admin"
-              : "Konfirmasi Pencabutan Akses Admin"
-          }
-          description={
-            actionType === "assign"
-              ? `Apakah Anda yakin ingin memberikan hak akses Administrator kepada ${selectedUser?.fullName} (${selectedUser?.email})?`
-              : `Apakah Anda yakin ingin mencabut hak akses Administrator dari ${selectedUser?.fullName} (${selectedUser?.email})?`
-          }
+          title={actionType === "assign" ? `Jadikan ${selectedUser?.fullName} admin?` : `Cabut akses ${selectedUser?.fullName}?`}
+          className="max-w-md"
         >
-          <div className="space-y-4 pt-2">
-            <div className="p-3.5 rounded-xl bg-bg-secondary border border-border-subtle space-y-2">
-              <div className="flex items-center gap-2">
-                <Avatar name={selectedUser?.fullName} src={selectedUser?.avatarUrl} size="sm" />
-                <div>
-                  <div className="text-xs font-bold text-text-primary">
-                    {selectedUser?.fullName}
-                  </div>
-                  <div className="text-[11px] text-text-secondary font-mono">
-                    {selectedUser?.email}
-                  </div>
-                </div>
-              </div>
-              <div className="text-[11px] text-text-secondary leading-relaxed pt-1 border-t border-border-subtle/50">
-                {actionType === "assign" ? (
-                  <p>
-                    Pengguna ini akan dapat mengakses <strong>Admin Portal</strong>, memverifikasi konten video creator, menyetujui reward, dan melihat data analitik kampanye.
-                  </p>
-                ) : (
-                  <p className="text-status-error/90">
-                    Pengguna ini akan segera kehilangan akses ke seluruh fitur dan halaman Admin Portal. Akun akan kembali menjadi Creator biasa.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-text-secondary">
-                Catatan Alasan (Opsional untuk Audit):
-              </label>
-              <Input
-                value={actionNotes}
-                onChange={(e) => setActionNotes(e.target.value)}
-                placeholder={
-                  actionType === "assign"
-                    ? "Contoh: Tim Social Media Officer Kediri"
-                    : "Contoh: Rotasi penugasan tim"
-                }
-                className="text-xs"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-border-subtle">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setSelectedUser(null);
-                  setActionType(null);
-                }}
-                disabled={isSubmitting}
-              >
-                Batal
-              </Button>
-              <Button
-                variant={actionType === "assign" ? "primary" : "danger"}
-                size="sm"
-                onClick={handleConfirmAction}
-                disabled={isSubmitting}
-                className="gap-2"
-              >
-                {isSubmitting ? (
-                  <span>Memproses...</span>
-                ) : actionType === "assign" ? (
-                  <>
-                    <UserCheck className="w-4 h-4" />
-                    <span>Jadikan Admin</span>
-                  </>
-                ) : (
-                  <>
-                    <UserMinus className="w-4 h-4" />
-                    <span>Cabut Akses Admin</span>
-                  </>
-                )}
-              </Button>
-            </div>
+          <div className="flex flex-col gap-4">
+            <p>
+              {actionType === "assign"
+                ? "Dia bisa mengecek video, memberi poin, memproses hadiah, dan mengubah isi website."
+                : "Dia kembali jadi kreator biasa dan tidak bisa membuka halaman admin."}
+            </p>
+            <Input label="Catatan" placeholder="Boleh dikosongkan" value={actionNotes} onChange={(e) => setActionNotes(e.target.value)} />
+            <Button size="lg" variant={actionType === "assign" ? "primary" : "danger"} onClick={handleConfirmAction} isLoading={isSubmitting}>
+              {actionType === "assign" ? "Jadikan admin" : "Cabut akses"}
+            </Button>
           </div>
         </Dialog>
       </div>

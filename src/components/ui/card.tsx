@@ -14,14 +14,14 @@ export function Card({
 }: CardProps) {
   const variantStyles = {
     default: "bg-card-surface border border-border-subtle",
-    elevated: "bg-card-elevated border border-border-subtle shadow-xl shadow-black/40",
+    elevated: "bg-card-elevated border border-border-subtle",
     flat: "bg-bg-secondary border border-border-subtle/60",
     interactive:
-      "bg-card-surface border border-border-subtle hover:border-brand-blue/40 hover:bg-card-surface/90 transition-all duration-200 cursor-pointer hover:shadow-lg hover:shadow-brand-blue/5",
+      "bg-card-surface border border-border-subtle hover:border-aksen hover:bg-card-surface/90 transition-all duration-200 cursor-pointer",
   };
 
   const radiusStyles = {
-    main: "rounded-[20px]",
+    main: "rounded-[22px]",
     secondary: "rounded-[16px]",
   };
 

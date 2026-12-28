@@ -46,7 +46,7 @@ export function generateQuarterlyPDF(data: QuarterlyAnalyticsData): jsPDF {
   // Colors
   const COLOR_PRIMARY = [26, 29, 36] as [number, number, number]; // Dark Charcoal #1A1D24
   const COLOR_SECONDARY = [95, 105, 120] as [number, number, number]; // Slate Gray #5F6978
-  const COLOR_BRAND = [57, 123, 232] as [number, number, number]; // Mr.BOB Blue #397BE8
+  const COLOR_BRAND = [194, 13, 18] as [number, number, number]; // Merah Mr.BOB #C20D12
   const COLOR_LIGHT_BG = [246, 248, 252] as [number, number, number]; // Soft Slate #F6F8FC
   const COLOR_BORDER = [222, 227, 237] as [number, number, number]; // Subtle Border #DEE3ED
   const COLOR_WARNING = [217, 119, 6] as [number, number, number]; // Amber #D97706
@@ -325,7 +325,7 @@ export function generateQuarterlyPDF(data: QuarterlyAnalyticsData): jsPDF {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const page1LastY = (doc as any).lastAutoTable?.finalY || currentY + 50;
   const calloutY = page1LastY + 6;
-  doc.setFillColor(240, 246, 255);
+  doc.setFillColor(253, 235, 233);
   doc.setDrawColor(...COLOR_BRAND);
   doc.setLineWidth(0.4);
   doc.roundedRect(margin, calloutY, contentWidth, 22, 2, 2, "FD");

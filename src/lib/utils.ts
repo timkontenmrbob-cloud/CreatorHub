@@ -149,3 +149,10 @@ export function getSubmissionDeadlineInfo(postingDateInput: string | Date) {
     urgency: "safe" as const,
   };
 }
+
+/**
+ * Tanggal pendek tanpa tahun (mis. 27 Des), untuk daftar yang sempit
+ */
+export function formatDayMonthWIB(value: string): string {
+  return new Date(value).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
+}

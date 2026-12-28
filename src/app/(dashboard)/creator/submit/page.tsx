@@ -10,22 +10,17 @@ import {
   checkVideoEligibility,
   fetchCreatorDrafts,
 } from "@/lib/supabase/submissions";
-import { calculatePointsFromViews, formatPoints, formatViews, formatDate } from "@/lib/utils";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { calculatePointsFromViews, formatPoints } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Clock,
-  AlertTriangle,
-  CheckCircle2,
-  UploadCloud,
-  X,
-  FileText,
-  Sparkles,
-  ChevronLeft,
-} from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
+import { I3 } from "@/components/ui/i3";
+import { Input } from "@/components/ui/input";
+import { Notice } from "@/components/ui/notice";
+import { PageTitle } from "@/components/ui/page-title";
+import { PilihFoto, cekFoto } from "@/components/ui/pilih-foto";
+import { Tanggal } from "@/components/ui/tanggal";
+import { ChevronLeft } from "lucide-react";
 
 function SubmitContentForm() {
   const router = useRouter();
@@ -55,7 +50,6 @@ function SubmitContentForm() {
     normalizedIdentifier?: string;
   } | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const urlInputRef = useRef<HTMLInputElement>(null);
 
   // Explicit form reset function (resets all 12 state dimensions)
@@ -75,9 +69,6 @@ function SubmitContentForm() {
     setDuplicateError(null);
     setShowDecisionModal(false);
     setShowLeaveConfirm(false);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
   }, [evidencePreview]);
 
   // Detect unsaved user input
@@ -181,10 +172,10 @@ function SubmitContentForm() {
     let statusVariant: "success" | "warning" | "error" = "success";
 
     if (isFuture) {
-      message = "Tanggal posting tidak boleh berada di masa depan.";
+      message = "Tanggal postingnya belum lewat.";
       statusVariant = "error";
     } else if (isExpired) {
-      message = "Masa submit konten ini sudah berakhir (melebihi batas 30 hari kalender).";
+      message = "Batas 30 hari untuk mengirim video ini sudah lewat.";
       statusVariant = "error";
     } else if (daysRemaining >= 15) {
       message = "Masih banyak waktu buat kumpulin views!";
@@ -213,26 +204,13 @@ function SubmitContentForm() {
   const estimatedPoints = calculatePointsFromViews(numViews);
 
   // File Handling
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setFeedback({
-        type: "error",
-        message: "Format file tidak didukung. Harap pilih gambar JPG, PNG, atau WEBP.",
-      });
+  const handleFile = (file: File) => {
+    const alasan = cekFoto(file);
+    if (alasan) {
+      setFeedback({ type: "error", message: alasan });
       return;
     }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setFeedback({
-        type: "error",
-        message: "Ukuran file terlalu besar. Maksimal 5 MB.",
-      });
-      return;
-    }
-
+    if (evidencePreview) URL.revokeObjectURL(evidencePreview);
     setEvidenceFile(file);
     setEvidencePreview(URL.createObjectURL(file));
     setFeedback(null);
@@ -243,9 +221,6 @@ function SubmitContentForm() {
     if (evidencePreview) {
       URL.revokeObjectURL(evidencePreview);
       setEvidencePreview(null);
-    }
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
     }
   };
 
@@ -261,7 +236,7 @@ function SubmitContentForm() {
   // Action: Save Draft Directly from button
   const handleSaveDraft = async () => {
     if (!user?.uid) {
-      setFeedback({ type: "error", message: "Sesi login tidak valid. Silakan login kembali." });
+      setFeedback({ type: "error", message: "Kamu sudah keluar. Masuk lagi, ya." });
       return;
     }
 
@@ -272,16 +247,16 @@ function SubmitContentForm() {
     }
 
     if (!targetPlatform) {
-      setFeedback({ type: "error", message: "Pilih platform video terlebih dahulu untuk menyimpan draft." });
+      setFeedback({ type: "error", message: "Tempel link TikTok atau Instagram Reels dulu." });
       return;
     }
 
     if (!videoUrl.trim()) {
-      setFeedback({ type: "error", message: "Masukkan tautan video terlebih dahulu untuk menyimpan draft." });
+      setFeedback({ type: "error", message: "Tempel link video dulu." });
       return;
     }
     if (!postingDate) {
-      setFeedback({ type: "error", message: "Pilih tanggal posting untuk menyimpan draft." });
+      setFeedback({ type: "error", message: "Isi tanggal posting dulu." });
       return;
     }
 
@@ -314,12 +289,12 @@ function SubmitContentForm() {
     e.preventDefault();
 
     if (!user?.uid) {
-      setFeedback({ type: "error", message: "Sesi login tidak valid. Silakan login kembali." });
+      setFeedback({ type: "error", message: "Kamu sudah keluar. Masuk lagi, ya." });
       return;
     }
 
     if (!platform) {
-      setFeedback({ type: "error", message: "Pilih platform dulu." });
+      setFeedback({ type: "error", message: "Tempel link video dulu." });
       return;
     }
 
@@ -331,7 +306,7 @@ function SubmitContentForm() {
     if (!urlValidation?.isValid) {
       setFeedback({
         type: "error",
-        message: urlValidation?.error || "Format tautan video tidak valid.",
+        message: urlValidation?.error || "Link videonya belum benar.",
       });
       return;
     }
@@ -345,13 +320,13 @@ function SubmitContentForm() {
       if (windowInfo?.isExpired) {
         setFeedback({
           type: "error",
-          message: "Masa submit konten ini sudah berakhir (melebihi batas 30 hari kalender). Pengajuan dinonaktifkan.",
+          message: "Batas 30 hari untuk mengirim video ini sudah lewat.",
         });
         return;
       }
       setFeedback({
         type: "error",
-        message: windowInfo?.message || "Masa pengajuan konten sudah tidak memenuhi syarat.",
+        message: windowInfo?.message || "Video ini sudah tidak bisa dikirim.",
       });
       return;
     }
@@ -364,7 +339,7 @@ function SubmitContentForm() {
     if (!evidenceFile) {
       setFeedback({
         type: "error",
-        message: "Upload screenshot insight views dulu.",
+        message: "Pilih screenshot insight dulu.",
       });
       return;
     }
@@ -372,7 +347,7 @@ function SubmitContentForm() {
     if (!confirmedTerms) {
       setFeedback({
         type: "error",
-        message: "Centang pernyataan di atas dulu.",
+        message: "Centang dulu kalau video ini karyamu.",
       });
       return;
     }
@@ -487,473 +462,156 @@ function SubmitContentForm() {
     }
   };
 
+  const batasKirim = windowInfo?.isValid
+    ? windowInfo.deadlineWib.toLocaleDateString("id-ID", { day: "numeric", month: "long", timeZone: "Asia/Jakarta" })
+    : null;
+  const sibuk = submitting || savingDraft;
+
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      {/* Back to My Contents Subtle Link */}
-      <div>
+    <div className="max-w-xl mx-auto flex flex-col gap-4">
+      <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={handleBackNavigation}
-          className="inline-flex items-center gap-1.5 text-xs text-text-secondary hover:text-text-primary transition-colors cursor-pointer group"
+          aria-label="Kembali"
+          className="tekan w-11 h-11 rounded-full bg-card-surface border border-border-subtle grid place-items-center shrink-0"
         >
-          <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-          <span>Kembali ke Konten Saya</span>
+          <ChevronLeft className="w-5 h-5" />
         </button>
+        <PageTitle>{activeDraftId ? "Lanjutkan draft" : "Kirim video"}</PageTitle>
       </div>
 
-      {/* Page Header */}
-      <div className="pb-2 border-b border-border-subtle/60">
-        <div className="flex items-center gap-2 mb-1">
-          {activeDraftId && (
-            <Badge variant="neutral" size="sm">
-              Mode Edit Draft
-            </Badge>
-          )}
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
-          Submit Video
-        </h1>
-        <p className="text-xs sm:text-sm text-text-secondary mt-1">
-          Maksimal 30 hari setelah posting. Tiap video hanya sekali.
-        </p>
-      </div>
+      <form onSubmit={handleTriggerSubmit} className="flex flex-col gap-4" noValidate>
+        <Card className="overflow-visible p-4 sm:p-6 flex flex-col gap-4.5">
+          <Input
+            ref={urlInputRef}
+            label="Link video"
+            value={videoUrl}
+            onChange={(e) => handleUrlChange(e.target.value)}
+            placeholder="Link TikTok atau Instagram Reels"
+            inputMode="url"
+            error={urlValidation && !urlValidation.isValid ? urlValidation.error : undefined}
+          />
 
-      {/* Structured Duplicate Video Error Card */}
-      {duplicateError && (
-        <div className="p-5 rounded-2xl bg-status-error/10 border border-status-error/30 space-y-3">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-status-error shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <h4 className="text-sm font-bold text-status-error">
-                Video sudah terdaftar
-              </h4>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                {duplicateError.isOwnSubmission
-                  ? "Konten ini sudah pernah kamu ajukan sebelumnya. Satu video hanya dapat diajukan satu kali ke Mr.BOB Creator Hub."
-                  : "Konten dengan tautan ini sudah terdaftar di sistem. Gunakan tautan video karya aslimu yang lain."}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 pt-1 pl-8">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                urlInputRef.current?.focus();
-                urlInputRef.current?.select();
+          <div className="grid grid-cols-2 gap-2.5 items-start">
+            <Tanggal
+              label="Tanggal posting"
+              max={todayStr}
+              value={postingDate}
+              onChange={(v) => {
+                setPostingDate(v);
+                setDuplicateError(null);
               }}
-              className="text-xs gap-1.5"
-            >
-              Perbaiki Link Video
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/creator/my-contents?tab=submitted")}
-              className="text-xs text-brand-blue hover:text-brand-blue/80"
-            >
-              Lihat Pengajuan
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Main Submission Form */}
-      <Card className="p-6 sm:p-8 bg-card-surface border-border-subtle shadow-xl space-y-6">
-        <form onSubmit={handleTriggerSubmit} className="space-y-6">
-          {/* Step 2: Video URL */}
-          <div className="space-y-1.5">
+            />
             <Input
-              ref={urlInputRef}
-              label="1. Link Video"
-              value={videoUrl}
-              onChange={(e) => handleUrlChange(e.target.value)}
-              placeholder="Tempel link TikTok atau Instagram Reels"
-              required
+              label="Views sekarang"
+              inputMode="numeric"
+              value={currentViews === "" ? "" : formatPoints(currentViews)}
+              onChange={(e) => {
+                const angka = e.target.value.replace(/\D/g, "").slice(0, 10);
+                setCurrentViews(angka === "" ? "" : Number(angka));
+              }}
+              placeholder="0"
             />
-            {urlValidation && (
-              <p
-                className={`text-[11px] ${
-                  urlValidation.isValid ? "text-status-success" : "text-status-error"
-                }`}
-              >
-                {urlValidation.isValid ? "✓ Link valid" : urlValidation.error}
-              </p>
-            )}
           </div>
 
-          {/* Step 1: Platform Selection (Unselected by default) */}
-          <div className="space-y-2">
-            <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider">
-              2. Platform <span className="normal-case font-normal tracking-normal text-text-secondary/70">(terdeteksi otomatis dari link)</span>
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setPlatform("tiktok")}
-                className={`p-4 rounded-2xl border flex items-center justify-center gap-2.5 text-xs font-bold transition-all ${
-                  platform === "tiktok"
-                    ? "bg-brand-blue/15 border-brand-blue text-brand-blue shadow-md shadow-brand-blue/20"
-                    : "bg-card-elevated border-border-subtle text-text-secondary hover:text-text-primary"
-                }`}
-              >
-                <span>TikTok Video</span>
-              </button>
+          <PilihFoto
+            label="Screenshot insight"
+            preview={evidencePreview}
+            fileName={evidenceFile?.name}
+            onPick={handleFile}
+            onRemove={handleRemoveFile}
+          />
 
-              <button
-                type="button"
-                onClick={() => setPlatform("instagram")}
-                className={`p-4 rounded-2xl border flex items-center justify-center gap-2.5 text-xs font-bold transition-all ${
-                  platform === "instagram"
-                    ? "bg-brand-blue/15 border-brand-blue text-brand-blue shadow-md shadow-brand-blue/20"
-                    : "bg-card-elevated border-border-subtle text-text-secondary hover:text-text-primary"
-                }`}
-              >
-                <span>Instagram Reels</span>
-              </button>
-            </div>
-          </div>
+          <label className="flex items-start gap-3 min-h-11 text-sm font-medium cursor-pointer">
+            <input type="checkbox" checked={confirmedTerms} onChange={(e) => setConfirmedTerms(e.target.checked)} className="w-6 h-6 shrink-0" />
+            Video ini karya saya dan jumlah views sesuai screenshot.
+          </label>
+        </Card>
 
-          {/* Step 3: Posting Date & Smart Submission Reminder */}
-          <div className="space-y-3">
-            <div>
-              <Input
-                label="3. Tanggal Posting"
-                type="date"
-                max={todayStr}
-                value={postingDate}
-                onChange={(e) => {
-                  setPostingDate(e.target.value);
-                  setDuplicateError(null);
-                }}
-                required
-              />
-            </div>
+        <div className="rounded-[22px] bg-hero px-4.5 py-5 flex items-center justify-between gap-3">
+          <b className="text-lg leading-tight">
+            Kalau disetujui,
+            <br />
+            kamu dapat
+          </b>
+          <span className="emas !gap-2 !px-4.5 !py-2 text-2xl tabular-nums">
+            <I3 name="coin" size={30} />
+            {formatPoints(estimatedPoints)} poin
+          </span>
+        </div>
 
-            {/* Smart Submission Reminder Card */}
-            {windowInfo && (
-              <div
-                className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
-                  windowInfo.statusVariant === "success"
-                    ? "bg-status-success/10 border-status-success/30 text-status-success"
-                    : windowInfo.statusVariant === "warning"
-                    ? "bg-status-warning/10 border-status-warning/30 text-status-warning"
-                    : "bg-status-error/10 border-status-error/30 text-status-error"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Clock className="w-4 h-4 shrink-0" />
-                  <div>
-                                        <span>{windowInfo.message}</span>
-                  </div>
-                </div>
+        <div className="flex items-center gap-3 px-1">
+          <I3 name="hourglass_not_done" size={34} />
+          <p className="text-sm font-medium">
+            {windowInfo && !windowInfo.isValid
+              ? windowInfo.message
+              : `Satu video hanya bisa dikirim sekali. ${batasKirim ? `Batas kirim video ini ${batasKirim}.` : "Batasnya 30 hari setelah posting."}`}
+          </p>
+        </div>
 
-                {!windowInfo.isExpired && !windowInfo.isFuture && (
-                  <Badge variant={windowInfo.statusVariant} size="sm" className="shrink-0">
-                    Sisa {windowInfo.daysRemaining} Hari
-                  </Badge>
-                )}
-              </div>
-            )}
-          </div>
+        {duplicateError && (
+          <Notice type="error" onClose={() => setDuplicateError(null)}>
+            {duplicateError.isOwnSubmission ? "Video ini sudah pernah kamu kirim." : "Video ini sudah terdaftar. Pakai link video karyamu yang lain."}
+          </Notice>
+        )}
+        {feedback && (
+          <Notice type={feedback.type} onClose={() => setFeedback(null)}>
+            {feedback.message}
+          </Notice>
+        )}
 
-          {/* Step 4: Current Views & Estimated Points */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border-subtle/50">
-            <div>
-              <Input
-                label="4. Jumlah Views Sekarang"
-                type="number"
-                min="1"
-                value={currentViews}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setCurrentViews(val === "" ? "" : Math.max(0, parseInt(val, 10)));
-                }}
-                placeholder="Contoh: 15400"
-                required
-              />
-            </div>
+        <div className="flex flex-col sm:flex-row-reverse gap-2.5">
+          <Button type="submit" size="lg" className="sm:flex-1 rounded-full" disabled={sibuk}>
+            Kirim ke admin
+          </Button>
+          <Button type="button" size="lg" variant="outline" className="rounded-full" onClick={handleSaveDraft} isLoading={savingDraft} disabled={sibuk}>
+            Simpan draft
+          </Button>
+        </div>
+      </form>
 
-            <div className="p-4 rounded-2xl bg-card-elevated border border-border-subtle flex flex-col justify-between">
-              <div className="flex items-center justify-between text-xs text-text-secondary">
-                <span className="font-semibold flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-brand-blue" />
-                  Estimasi Poin
-                </span>
-              </div>
-
-              <div className="my-1">
-                <span className="text-2xl font-extrabold text-brand-blue font-mono">
-                  {formatPoints(estimatedPoints)}
-                </span>
-                <span className="text-xs text-text-secondary font-bold ml-1.5">Poin</span>
-              </div>
-
-              <p className="text-[10px] text-text-secondary/80 leading-tight">
-                Final setelah dicek admin
-              </p>
-            </div>
-          </div>
-
-          {/* Step 5: Upload Screenshot Insight */}
-          <div className="space-y-3 pt-2 border-t border-border-subtle/50">
-            <div>
-              <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1">
-                5. Screenshot Insight Views
-              </label>
-            </div>
-
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-            />
-
-            {!evidencePreview ? (
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => fileInputRef.current?.click()}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    fileInputRef.current?.click();
-                  }
-                }}
-                className="p-8 rounded-2xl border-2 border-dashed border-border-subtle hover:border-brand-blue/60 bg-card-elevated/40 hover:bg-card-elevated transition-all cursor-pointer flex flex-col items-center justify-center text-center group"
-              >
-                <div className="p-3 rounded-full bg-brand-blue/10 text-brand-blue group-hover:scale-110 transition-transform mb-3">
-                  <UploadCloud className="w-6 h-6" />
-                </div>
-                <p className="text-xs font-bold text-text-primary">
-                  Pilih screenshot
-                </p>
-                <p className="text-[11px] text-text-secondary mt-1">
-                  JPG, PNG, WEBP • maks 5 MB
-                </p>
-              </div>
-            ) : (
-              <div className="p-4 rounded-2xl bg-card-elevated border border-border-subtle flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 overflow-hidden">
-                  {/* Thumbnail */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={evidencePreview}
-                    alt="Preview Bukti"
-                    className="w-16 h-16 object-cover rounded-xl border border-border-subtle shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-text-primary truncate">
-                      {evidenceFile?.name}
-                    </p>
-                    <p className="text-[11px] text-text-secondary mt-0.5">
-                      {(evidenceFile ? evidenceFile.size / (1024 * 1024) : 0).toFixed(2)} MB • Bukti Siap Dikirim
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="text-xs text-brand-blue"
-                  >
-                    Ganti
-                  </Button>
-                  <button
-                    type="button"
-                    onClick={handleRemoveFile}
-                    className="p-2 rounded-xl text-text-secondary hover:text-status-error hover:bg-card-surface transition-colors"
-                    title="Hapus"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Mandatory Agreement Checkbox */}
-          <div className="p-4 rounded-2xl bg-card-elevated/50 border border-border-subtle">
-            <div className="flex items-start gap-2.5">
-              <input
-                type="checkbox"
-                id="confirm-terms"
-                checked={confirmedTerms}
-                onChange={(e) => setConfirmedTerms(e.target.checked)}
-                className="mt-0.5 rounded border-border-subtle bg-card-surface text-brand-blue focus:ring-brand-blue cursor-pointer"
-              />
-              <label htmlFor="confirm-terms" className="text-xs text-text-secondary cursor-pointer leading-relaxed">
-                Video ini karya saya dan jumlah views sesuai screenshot. Saya paham video hanya bisa disubmit sekali.
-              </label>
-            </div>
-
-          </div>
-
-            {/* General Feedback Alert */}
-            {feedback && (
-              <div
-                className={`p-4 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
-                  feedback.type === "success"
-                    ? "bg-status-success/15 border-status-success/30 text-status-success"
-                    : "bg-status-error/15 border-status-error/30 text-status-error"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  {feedback.type === "success" ? (
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  ) : (
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
-                  )}
-                  <span className="leading-relaxed">{feedback.message}</span>
-                </div>
-                <button
-                type="button"
-                aria-label="Tutup pesan"
-                  onClick={() => setFeedback(null)}
-                  className="text-text-secondary hover:text-text-primary font-bold ml-2"
-                >
-                  ✕
-                </button>
-              </div>
-            )}
-          {/* Action Buttons: Simpan Draft & Submit Sekarang */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border-subtle/60">
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              onClick={handleSaveDraft}
-              disabled={savingDraft || submitting}
-              className="gap-2 w-full sm:w-auto text-xs"
-            >
-              <FileText className="w-4 h-4" />
-              <span>{savingDraft ? "Menyimpan Draft..." : "Simpan Draft"}</span>
-            </Button>
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              disabled={submitting || savingDraft}
-              className="gap-2 w-full sm:w-auto text-xs shadow-lg shadow-brand-blue/30"
-            >
-              <UploadCloud className={`w-4 h-4 ${submitting ? "animate-spin" : ""}`} />
-              <span>{submitting ? "Mengirim..." : "Kirim Video"}</span>
-            </Button>
-          </div>
-        </form>
-      </Card>
-
-      {/* Decision Confirmation Modal (Smart Submission Reminder Decision Point) */}
       <Dialog
         isOpen={showDecisionModal}
         onClose={() => {
-          if (!submitting && !savingDraft) setShowDecisionModal(false);
+          if (!sibuk) setShowDecisionModal(false);
         }}
         title="Kirim sekarang?"
         className="max-w-md"
       >
-        <div className="space-y-4 pt-1">
-          <div className="p-4 rounded-2xl bg-status-warning/10 border border-status-warning/30 space-y-2">
-            <div className="flex items-center gap-2 text-status-warning text-xs font-bold">
-              <Clock className="w-4 h-4 shrink-0" />
-              <span>
-                Masih ada {windowInfo?.daysRemaining} hari untuk menambah views.
-              </span>
-            </div>
-            <p className="text-xs text-text-secondary leading-relaxed">
-              {formatViews(numViews)} views ={" "}
-              <span className="text-brand-blue font-bold">{formatPoints(estimatedPoints)} Poin</span> akan{" "}
-              <strong>dikunci</strong> dan tidak bisa diubah.
-            </p>
-          </div>
-
-          {windowInfo && (
-            <div className="text-xs text-text-secondary bg-card-elevated p-3 rounded-xl border border-border-subtle flex items-center justify-between">
-              <span>Batas submit:</span>
-              <span className="font-bold text-text-primary">
-                {formatDate(windowInfo.deadlineWib)} pukul 23:59 WIB
-              </span>
-            </div>
-          )}
-
-          <div className="pt-2 flex flex-col gap-2.5">
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              onClick={handleExecuteFinalSubmission}
-              disabled={submitting || savingDraft}
-              className="w-full text-xs shadow-lg shadow-brand-blue/30 justify-center"
-            >
-              {submitting ? "Mengirim..." : "Ya, Kirim Sekarang"}
+        <div className="flex flex-col gap-4">
+          <p>
+            {formatPoints(numViews)} views jadi <b>{formatPoints(estimatedPoints)} poin</b> dan tidak bisa diubah lagi.
+            {windowInfo && windowInfo.daysRemaining > 1 && ` Kamu masih punya ${windowInfo.daysRemaining} hari untuk menambah views.`}
+          </p>
+          <div className="flex flex-col gap-2.5">
+            <Button size="lg" onClick={handleExecuteFinalSubmission} isLoading={submitting} disabled={sibuk}>
+              Ya, kirim sekarang
             </Button>
-
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              onClick={handleExecuteSaveDraft}
-              disabled={submitting || savingDraft}
-              className="w-full text-xs justify-center"
-            >
-              {savingDraft ? "Menyimpan..." : "Simpan Draft, Kirim Nanti"}
+            <Button size="lg" variant="outline" onClick={handleExecuteSaveDraft} isLoading={savingDraft} disabled={sibuk}>
+              Simpan draft, kirim nanti
             </Button>
-
-            <button
-              type="button"
-              onClick={() => setShowDecisionModal(false)}
-              disabled={submitting || savingDraft}
-              className="text-xs text-text-secondary hover:text-text-primary text-center py-1 mt-1 cursor-pointer transition-colors"
-            >
-              Batal
-            </button>
           </div>
         </div>
       </Dialog>
 
-      {/* Leave Page Confirmation Modal (Unsaved changes guard) */}
-      <Dialog
-        isOpen={showLeaveConfirm}
-        onClose={() => setShowLeaveConfirm(false)}
-        title="Keluar dari pengajuan?"
-        className="max-w-md"
-      >
-        <div className="space-y-4 pt-1">
-          <p className="text-xs text-text-secondary leading-relaxed">
-            Perubahan yang belum disimpan akan hilang jika kamu meninggalkan halaman ini.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              onClick={() => setShowLeaveConfirm(false)}
-              className="w-full text-xs justify-center"
-            >
-              Tetap di Halaman
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              onClick={() => {
-                setShowLeaveConfirm(false);
-                resetForm();
-                router.push("/creator/my-contents");
-              }}
-              className="w-full text-xs bg-status-error hover:bg-status-error/90 text-white justify-center"
-            >
-              Keluar
-            </Button>
-          </div>
+      <Dialog isOpen={showLeaveConfirm} onClose={() => setShowLeaveConfirm(false)} title="Keluar tanpa menyimpan?" className="max-w-md">
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <Button size="lg" className="flex-1" onClick={() => setShowLeaveConfirm(false)}>
+            Lanjut mengisi
+          </Button>
+          <Button
+            size="lg"
+            variant="danger"
+            className="flex-1"
+            onClick={() => {
+              setShowLeaveConfirm(false);
+              resetForm();
+              router.push("/creator/my-contents");
+            }}
+          >
+            Keluar
+          </Button>
         </div>
       </Dialog>
     </div>
@@ -970,8 +628,9 @@ export default function SubmitContentPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-xs text-text-secondary">
-          Memuat formulir submission...
+        <div className="max-w-xl mx-auto flex flex-col gap-4">
+          <div className="sk h-11 w-48" />
+          <div className="sk h-96" />
         </div>
       }
     >

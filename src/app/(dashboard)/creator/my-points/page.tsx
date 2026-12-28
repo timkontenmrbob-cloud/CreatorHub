@@ -1,61 +1,26 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
-import {
-  fetchWalletSummary,
-  fetchPointLots,
-  fetchPointTransactions,
-} from "@/lib/supabase/wallet";
-import {
-  WalletSummary,
-  PointLot,
-  PointTransaction,
-  getDaysUntilExpiration,
-} from "@/lib/types/wallet";
+import { fetchWalletSummary, fetchPointLots, fetchPointTransactions } from "@/lib/supabase/wallet";
+import { WalletSummary, PointLot, PointTransaction, getDaysUntilExpiration } from "@/lib/types/wallet";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Coins,
-  Hourglass,
-  CheckCircle2,
-  AlertTriangle,
-  History,
-  Layers,
-  ArrowUpRight,
-  ArrowDownRight,
-  ShieldCheck,
-  Gift,
-  Clock,
-  RefreshCw,
-  ExternalLink,
-} from "lucide-react";
-import { formatPoints, formatDateTimeWIB, formatShortDateWIB } from "@/lib/utils";
+import { I3 } from "@/components/ui/i3";
+import { PageTitle } from "@/components/ui/page-title";
+import { formatPoints, formatShortDateWIB } from "@/lib/utils";
 
-function getActivityLabel(type: string): {
-  label: string;
-  variant: "success" | "brand" | "warning" | "error" | "neutral";
-} {
-  switch (type) {
-    case "earned":
-      return { label: "Poin Masuk", variant: "success" };
-    case "redeemed":
-      return { label: "Penukaran Hadiah", variant: "warning" };
-    case "expired":
-      return { label: "Poin Kadaluarsa", variant: "error" };
-    case "adjustment":
-      return { label: "Penyesuaian Poin", variant: "neutral" };
-    case "bonus":
-      return { label: "Bonus Poin", variant: "brand" };
-    default:
-      return { label: "Poin Masuk", variant: "neutral" };
-  }
-}
+const IKON_RIWAYAT: Record<string, string> = {
+  earned: "coin",
+  bonus: "coin",
+  redeemed: "wrapped_gift",
+  expired: "hourglass_not_done",
+};
 
 function getReadableLotSource(lot: PointLot): {
   label: string;
@@ -87,8 +52,6 @@ export default function MyPointsPage() {
   const [wallet, setWallet] = useState<WalletSummary | null>(null);
   const [lots, setLots] = useState<PointLot[]>([]);
   const [transactions, setTransactions] = useState<PointTransaction[]>([]);
-  const [filterType, setFilterType] = useState<"all" | "active" | "expiring">("all");
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -118,410 +81,103 @@ export default function MyPointsPage() {
     return () => {
       active = false;
     };
-  }, [user?.uid, refreshTrigger]);
+  }, [user?.uid]);
 
   const availablePoints = wallet?.availablePoints || 0;
   const pendingPoints = wallet?.pendingPoints || 0;
   const redeemedPoints = wallet?.redeemedPoints || 0;
   const expiredPoints = wallet?.expiredPoints || 0;
-  const expiringSoonPoints = wallet?.expiringSoonPoints || 0;
 
-  // Active lots with remaining points and unexpired
-  const activeLots = lots.filter((l) => {
-    const days = getDaysUntilExpiration(l.expiresAt);
-    return l.remainingPoints > 0 && days > 0;
-  });
-
-  const filteredLots = lots
-    .filter((lot) => {
-      const days = getDaysUntilExpiration(lot.expiresAt);
-      if (filterType === "active") return lot.remainingPoints > 0 && days > 0;
-      if (filterType === "expiring") return lot.remainingPoints > 0 && days > 0 && days <= 30;
-      return true;
-    })
-    .sort((a, b) => {
-      if (filterType === "expiring") {
-        // Nearest expiration date first
-        return new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime();
-      }
-      // Newest issuance first
-      return new Date(b.issuedAt).getTime() - new Date(a.issuedAt).getTime();
-    });
+  // Yang paling cepat hangus di atas, karena itu yang dipakai duluan saat menukar.
+  const activeLots = lots
+    .filter((l) => l.remainingPoints > 0 && getDaysUntilExpiration(l.expiresAt) > 0)
+    .sort((a, b) => new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime());
 
   const hasAnyData = lots.length > 0 || transactions.length > 0 || availablePoints > 0;
 
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="sk h-11 w-40" />
+        <div className="sk h-32" />
+        <div className="sk h-80" />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-8">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border-subtle/60">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge variant="brand" size="sm">
-              <Coins className="w-3 h-3" />
-              Dompet Poin Kreator
-            </Badge>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
-            Poin Saya
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setLoading(true);
-              setRefreshTrigger((prev) => prev + 1);
-            }}
-            disabled={loading}
-            className="text-xs text-text-secondary hover:text-text-primary gap-1.5"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Perbarui</span>
-          </Button>
-
+    <div className="stag flex flex-col gap-4 lg:gap-5">
+      <PageTitle
+        action={
           <Link href="/creator/reward-shop">
-            <Button variant="primary" size="sm" className="text-xs gap-1.5 shadow-md shadow-brand-blue/20">
-              <Gift className="w-4 h-4" />
-              <span>Tukar Hadiah</span>
-            </Button>
+            <Button>Tukar hadiah</Button>
           </Link>
-        </div>
-      </div>
+        }
+      >
+        Poinku
+      </PageTitle>
 
-      {/* 4 Point Summary Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <StatCard
-          title="Saldo Poin Tersedia"
-          value={formatPoints(availablePoints)}
-          unit="Poin"
-          subtitle="Siap ditukarkan ke reward katalog"
-          icon={Coins}
-          accentColor="blue"
-          badge="Masa Aktif 6 Bulan"
-        />
+      <section aria-label="Ringkasan" className="grid grid-cols-4 gap-2 sm:gap-3.5">
+        <StatCard label="Tersedia" value={formatPoints(availablePoints)} icon="coin" tone="emas" />
+        <StatCard label="Dicek admin" value={formatPoints(pendingPoints)} icon="hourglass_not_done" tone="biru" />
+        <StatCard label="Ditukar" value={formatPoints(redeemedPoints)} icon="wrapped_gift" tone="hijau" />
+        <StatCard label="Hangus" value={formatPoints(expiredPoints)} icon="crescent_moon" tone="merah" />
+      </section>
 
-        <StatCard
-          title="Poin Pending"
-          value={formatPoints(pendingPoints)}
-          unit="Poin"
-          subtitle="Menunggu verifikasi admin"
-          icon={Hourglass}
-          accentColor="yellow"
-        />
-
-        <StatCard
-          title="Total Poin Ditukarkan"
-          value={formatPoints(redeemedPoints)}
-          unit="Poin"
-          subtitle="Klaim reward yang telah digunakan"
-          icon={Gift}
-          accentColor="green"
-        />
-
-        <StatCard
-          title="Poin Kedaluwarsa"
-          value={formatPoints(expiredPoints)}
-          unit="Poin"
-          subtitle="Melewati masa berlaku 6 bulan"
-          icon={Clock}
-          accentColor="red"
-        />
-      </div>
-
-      {/* Expiration Policy Banner */}
-      <Card className="p-4 sm:p-5 bg-card-surface border-border-subtle rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start md:items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-brand-blue/10 text-brand-blue shrink-0">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div className="space-y-0.5">
-            <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider">
-              Aturan Masa Aktif & Alokasi Poin
-            </h3>
-            <p className="text-xs text-text-secondary leading-relaxed">
-              Setiap lot poin berlaku selama <strong>6 bulan kalender</strong> sejak diterbitkan. Poin yang masa berlakunya lebih dekat akan digunakan lebih dulu saat kamu menukar hadiah. Gunakan poinmu sebelum masa berlakunya habis.
-            </p>
-          </div>
-        </div>
-
-        {expiringSoonPoints > 0 ? (
-          <div className="flex items-center gap-2 p-2.5 px-3 rounded-xl bg-status-warning/10 border border-status-warning/30 text-status-warning text-xs shrink-0 font-medium">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{formatPoints(expiringSoonPoints)} Poin segera berakhir (&lt; 30 hari)</span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 p-2.5 px-3 rounded-xl bg-status-success/10 border border-status-success/30 text-status-success text-xs shrink-0 font-medium">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Semua poin aktif aman</span>
-          </div>
-        )}
-      </Card>
-
-      {!hasAnyData && !loading ? (
+      {!hasAnyData ? (
         <EmptyState
-          icon={Coins}
-          title="Belum ada poin nih"
-          description="Poin muncul di sini setelah videomu disetujui."
-          actionLabel="Submit Video Sekarang"
+          icon="coin"
+          title="Belum ada poin"
+          description="Poin masuk setelah videomu disetujui."
+          actionLabel="Kirim video"
           onAction={() => router.push("/creator/submit")}
         />
       ) : (
-        <>
-          {/* Section 1: Active Point Batches & Expiration */}
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-brand-blue" />
-                <h2 className="text-base font-bold text-text-primary">
-                  Poin & Masa Berlaku
-                </h2>
-                <Badge variant="brand" size="sm">
-                  {activeLots.length} Poin Aktif
-                </Badge>
-              </div>
+        <div className="grid gap-4 lg:grid-cols-2 items-start">
+          <Card className="p-5">
+            <h2 className="text-lg font-bold mb-1">Masa berlaku</h2>
+            {activeLots.length === 0 && <p className="py-6 text-center text-text-secondary">Tidak ada poin aktif</p>}
+            {activeLots.map((lot) => {
+              const sisa = getDaysUntilExpiration(lot.expiresAt);
+              return (
+                <div key={lot.id} className="flex items-center gap-3 py-3.5 border-t border-border-subtle first-of-type:border-0">
+                  <span className="flex-1 min-w-0">
+                    <b className="block">{formatPoints(lot.remainingPoints)} poin</b>
+                    <span className="text-sm text-text-secondary">{getReadableLotSource(lot).label}</span>
+                  </span>
+                  <span className="text-right">
+                    <span className="block text-sm font-semibold">{formatShortDateWIB(lot.expiresAt)}</span>
+                    <Badge variant={sisa <= 7 ? "error" : sisa <= 30 ? "warning" : "neutral"}>{sisa} hari lagi</Badge>
+                  </span>
+                </div>
+              );
+            })}
+          </Card>
 
-              {/* Filter tabs */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-card-surface border border-border-subtle text-xs">
-                <button
-                  onClick={() => setFilterType("all")}
-                  className={`px-3 py-1 rounded-lg transition-colors ${
-                    filterType === "all"
-                      ? "bg-brand-blue text-white font-semibold"
-                      : "text-text-secondary hover:text-text-primary"
-                  }`}
-                >
-                  Semua ({lots.length})
-                </button>
-                <button
-                  onClick={() => setFilterType("active")}
-                  className={`px-3 py-1 rounded-lg transition-colors ${
-                    filterType === "active"
-                      ? "bg-brand-blue text-white font-semibold"
-                      : "text-text-secondary hover:text-text-primary"
-                  }`}
-                >
-                  Aktif ({activeLots.length})
-                </button>
-                <button
-                  onClick={() => setFilterType("expiring")}
-                  className={`px-3 py-1 rounded-lg transition-colors ${
-                    filterType === "expiring"
-                      ? "bg-brand-blue text-white font-semibold"
-                      : "text-text-secondary hover:text-text-primary"
-                  }`}
-                >
-                  Segera Berakhir ({lots.filter((l) => l.remainingPoints > 0 && getDaysUntilExpiration(l.expiresAt) <= 30 && getDaysUntilExpiration(l.expiresAt) > 0).length})
-                </button>
-              </div>
-            </div>
-
-            {filteredLots.length === 0 ? (
-              <Card className="p-8 text-center bg-card-surface border-border-subtle rounded-2xl">
-                <p className="text-xs text-text-secondary">
-                  Tidak ada data poin untuk kategori ini.
-                </p>
-              </Card>
-            ) : (
-              <div className="overflow-x-auto rounded-2xl border border-border-subtle bg-card-surface">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="border-b border-border-subtle/80 bg-card-elevated/50 text-text-secondary font-semibold">
-                      <th className="py-3.5 px-4">Sumber Poin</th>
-                      <th className="py-3.5 px-4">Tanggal Diperoleh</th>
-                      <th className="py-3.5 px-4">Poin Awal</th>
-                      <th className="py-3.5 px-4">Sisa Poin</th>
-                      <th className="py-3.5 px-4">Tanggal Kadaluarsa</th>
-                      <th className="py-3.5 px-4">Sisa Waktu</th>
-                      <th className="py-3.5 px-4 text-right">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border-subtle/40">
-                    {filteredLots.map((lot) => {
-                      const daysRemaining = getDaysUntilExpiration(lot.expiresAt);
-                      const isExpired = daysRemaining <= 0;
-                      const isDepleted = lot.remainingPoints === 0;
-                      const source = getReadableLotSource(lot);
-
-                      let statusBadge = (
-                        <Badge variant="success" size="sm">
-                          Aktif
-                        </Badge>
-                      );
-                      if (isDepleted) {
-                        statusBadge = (
-                          <Badge variant="neutral" size="sm" className="bg-bg-secondary text-text-secondary">
-                            Habis Terpakai
-                          </Badge>
-                        );
-                      } else if (isExpired) {
-                        statusBadge = (
-                          <Badge variant="error" size="sm">
-                            Kedaluwarsa
-                          </Badge>
-                        );
-                      } else if (daysRemaining <= 7) {
-                        statusBadge = (
-                          <Badge variant="error" size="sm">
-                            Kritis ({daysRemaining} Hari)
-                          </Badge>
-                        );
-                      } else if (daysRemaining <= 30) {
-                        statusBadge = (
-                          <Badge variant="warning" size="sm">
-                            {daysRemaining} Hari Lagi
-                          </Badge>
-                        );
-                      }
-
-                      return (
-                        <tr
-                          key={lot.id}
-                          className="hover:bg-card-elevated/30 transition-colors"
-                        >
-                          <td className="py-3.5 px-4">
-                            <div className="font-semibold text-text-primary">
-                              {source.label}
-                            </div>
-                            {source.url && (
-                              <a
-                                href={source.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] text-brand-blue hover:underline mt-0.5"
-                              >
-                                <span>Lihat Konten</span>
-                                <ExternalLink className="w-3 h-3" />
-                              </a>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 text-text-secondary font-mono">
-                            {formatDateTimeWIB(lot.issuedAt)}
-                          </td>
-                          <td className="py-3.5 px-4 font-mono font-medium text-text-primary">
-                            {formatPoints(lot.originalPoints)}
-                          </td>
-                          <td className="py-3.5 px-4 font-mono font-bold text-brand-blue">
-                            {formatPoints(lot.remainingPoints)}
-                          </td>
-                          <td className="py-3.5 px-4 text-text-secondary font-mono">
-                            {formatDateTimeWIB(lot.expiresAt)}
-                          </td>
-                          <td className="py-3.5 px-4 font-medium">
-                            {isDepleted ? (
-                              <span className="text-text-secondary">-</span>
-                            ) : isExpired ? (
-                              <span className="text-status-error">Sudah berakhir</span>
-                            ) : (
-                              <span
-                                className={
-                                  daysRemaining <= 7
-                                    ? "text-status-error font-bold"
-                                    : daysRemaining <= 30
-                                    ? "text-status-warning font-semibold"
-                                    : "text-text-primary"
-                                }
-                              >
-                                {daysRemaining} Hari
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 text-right">
-                            {statusBadge}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          {/* Section 2: Clean Point History Table */}
-          <div className="space-y-4 pt-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-brand-blue" />
-                <h2 className="text-base font-bold text-text-primary">
-                  Riwayat Poin
-                </h2>
-                <Badge variant="brand" size="sm">
-                  {transactions.length} Transaksi
-                </Badge>
-              </div>
-            </div>
-
-            {transactions.length === 0 ? (
-              <Card className="p-8 text-center bg-card-surface border-border-subtle rounded-2xl">
-                <p className="text-xs text-text-secondary">
-                  Belum ada riwayat mutasi poin yang tercatat.
-                </p>
-              </Card>
-            ) : (
-              <div className="overflow-x-auto rounded-2xl border border-border-subtle bg-card-surface">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="border-b border-border-subtle/80 bg-card-elevated/50 text-text-secondary font-semibold">
-                      <th className="py-3.5 px-4">Tanggal</th>
-                      <th className="py-3.5 px-4">Aktivitas</th>
-                      <th className="py-3.5 px-4">Keterangan</th>
-                      <th className="py-3.5 px-4 text-right">Poin</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border-subtle/40">
-                    {transactions.map((tx) => {
-                      const isPositive =
-                        tx.transactionType === "earned" ||
-                        tx.transactionType === "bonus" ||
-                        (tx.transactionType === "adjustment" && tx.amount > 0);
-                      const activity = getActivityLabel(tx.transactionType);
-
-                      return (
-                        <tr
-                          key={tx.id}
-                          className="hover:bg-card-elevated/30 transition-colors"
-                        >
-                          <td
-                            className="py-3.5 px-4 text-text-secondary font-mono"
-                            title={formatDateTimeWIB(tx.createdAt)}
-                          >
-                            {formatShortDateWIB(tx.createdAt)}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <Badge
-                              variant={activity.variant}
-                              size="sm"
-                              className="gap-1 capitalize"
-                            >
-                              {isPositive ? (
-                                <ArrowUpRight className="w-3 h-3 mr-0.5" />
-                              ) : (
-                                <ArrowDownRight className="w-3 h-3 mr-0.5" />
-                              )}
-                              {activity.label}
-                            </Badge>
-                          </td>
-                          <td className="py-3.5 px-4 font-medium text-text-primary">
-                            {tx.description}
-                          </td>
-                          <td
-                            className={`py-3.5 px-4 text-right font-mono font-bold ${
-                              isPositive ? "text-status-success" : "text-status-error"
-                            }`}
-                          >
-                            {isPositive ? `+${formatPoints(tx.amount)}` : `-${formatPoints(tx.amount)}`}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </>
+          <Card className="p-5">
+            <h2 className="text-lg font-bold mb-1">Riwayat</h2>
+            {transactions.length === 0 && <p className="py-6 text-center text-text-secondary">Belum ada riwayat</p>}
+            {transactions.map((tx) => {
+              const masuk =
+                tx.transactionType === "earned" ||
+                tx.transactionType === "bonus" ||
+                (tx.transactionType === "adjustment" && tx.amount > 0);
+              return (
+                <div key={tx.id} className="flex items-center gap-3 py-3.5 border-t border-border-subtle first-of-type:border-0">
+                  <I3 name={IKON_RIWAYAT[tx.transactionType] ?? "coin"} size={34} />
+                  <span className="flex-1 min-w-0">
+                    <b className="block text-sm leading-snug">{tx.description.replace(/^Penukaran Reward: /, "Tukar ")}</b>
+                    <span className="text-sm text-text-secondary">{formatShortDateWIB(tx.createdAt)}</span>
+                  </span>
+                  <b className={`tabular-nums whitespace-nowrap ${masuk ? "text-status-success" : "text-text-secondary"}`}>
+                    {masuk ? "+" : "−"}
+                    {formatPoints(Math.abs(tx.amount))}
+                  </b>
+                </div>
+              );
+            })}
+          </Card>
+        </div>
       )}
     </div>
   );

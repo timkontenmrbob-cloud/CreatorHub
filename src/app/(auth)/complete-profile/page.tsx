@@ -5,19 +5,10 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
 import { isValidIndonesianPhone, isProfileComplete } from "@/lib/supabase/auth";
 import { UserProfile } from "@/lib/types/user";
-import { Card } from "@/components/ui/card";
+import { AuthCard, AuthCardLoading } from "@/components/auth/auth-card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  User,
-  Mail,
-  Phone,
-  AtSign,
-  ArrowRight,
-  AlertCircle,
-  Loader2,
-  LogOut,
-} from "lucide-react";
+import { Notice } from "@/components/ui/notice";
 
 interface CompleteProfileFormProps {
   user: UserProfile;
@@ -47,24 +38,24 @@ function CompleteProfileForm({ user }: CompleteProfileFormProps) {
 
     // 1. Validate Full Name
     if (!cleanName) {
-      setFormError("Nama Lengkap wajib diisi.");
+      setFormError("Isi nama lengkap dulu.");
       return;
     }
 
     // 2. Validate WhatsApp Number
     if (!cleanPhone) {
-      setFormError("Nomor WhatsApp wajib diisi.");
+      setFormError("Isi nomor WhatsApp dulu.");
       return;
     }
 
     if (!isValidIndonesianPhone(cleanPhone)) {
-      setFormError("Format nomor WhatsApp tidak valid (contoh: 08123456789 atau +628123456789).");
+      setFormError("Nomor WhatsApp belum benar. Contohnya 08123456789.");
       return;
     }
 
     // 3. Validate at least one social media handle
     if (!cleanTiktok && !cleanInstagram) {
-      setFormError("Harap isi minimal satu username media sosial (TikTok atau Instagram).");
+      setFormError("Isi username TikTok atau Instagram dulu.");
       return;
     }
 
@@ -83,7 +74,7 @@ function CompleteProfileForm({ user }: CompleteProfileFormProps) {
       router.push("/creator/dashboard");
     } catch (err: unknown) {
       const error = err as Error;
-      setFormError(error.message || "Gagal menyimpan data profil. Silakan coba lagi.");
+      setFormError(error.message || "Belum tersimpan. Coba lagi.");
       setIsSubmitting(false);
     }
   };
@@ -98,111 +89,32 @@ function CompleteProfileForm({ user }: CompleteProfileFormProps) {
   };
 
   return (
-    <Card className="p-6 sm:p-8 rounded-[24px] bg-card-surface border-border-subtle shadow-2xl relative overflow-hidden">
-      {/* Subtle top accent */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-1 bg-gradient-to-r from-transparent via-brand-blue to-transparent" />
-
-      {/* Header */}
-      <div className="mb-6 pt-1">
-        <h2 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">
-          Lengkapi Profilmu
-        </h2>
-        <p className="text-sm text-text-secondary mt-1.5">
-          Isi data dirimu untuk verifikasi konten dan klaim hadiah.
-        </p>
-      </div>
-
-      {/* Error alert */}
-      {formError && (
-        <div className="mb-5 p-3.5 rounded-xl bg-status-error/15 border border-status-error/30 text-xs text-status-error flex items-start gap-2.5">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span className="leading-relaxed">{formError}</span>
-        </div>
-      )}
-
-      {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* 1. Nama Lengkap */}
-        <Input
-          label="Nama Lengkap"
-          type="text"
-          placeholder="Nama lengkap kamu"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          leftIcon={<User className="w-4 h-4" />}
-          required
-        />
-
-        {/* 2. Email (read-only) */}
-        <Input
-          label="Email"
-          type="email"
-          value={user.email}
-          disabled
-          leftIcon={<Mail className="w-4 h-4" />}
-          className="cursor-not-allowed opacity-60 bg-bg-elevated/40"
-        />
-
-        {/* 3. Nomor WhatsApp */}
+    <AuthCard title="Lengkapi profilmu">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+        <Input label="Nama lengkap" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" required />
         <Input
           label="Nomor WhatsApp"
           type="tel"
-          placeholder="08123456789 atau +628123456789"
+          placeholder="08123456789"
           value={whatsappNumber}
           onChange={(e) => setWhatsappNumber(e.target.value)}
-          leftIcon={<Phone className="w-4 h-4" />}
+          autoComplete="tel"
           required
         />
-
-        {/* 4. TikTok Username */}
-        <Input
-          label="TikTok Username (Opsional)"
-          type="text"
-          placeholder="username (tanpa @)"
-          value={tiktokUsername}
-          onChange={(e) => setTiktokUsername(e.target.value)}
-          leftIcon={<AtSign className="w-4 h-4" />}
-        />
-
-        {/* 5. Instagram Username */}
-        <Input
-          label="Instagram Username (Opsional)"
-          type="text"
-          placeholder="username (tanpa @)"
-          value={instagramUsername}
-          onChange={(e) => setInstagramUsername(e.target.value)}
-          leftIcon={<AtSign className="w-4 h-4" />}
-        />
-
-        {/* Primary CTA Submit Button */}
-        <div className="pt-2">
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            className="w-full h-12 text-sm font-semibold shadow-lg shadow-brand-blue/20"
-            isLoading={isSubmitting}
-            disabled={isSubmitting}
-          >
-            Simpan & Masuk Dashboard
-            <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Input label="TikTok" placeholder="username" value={tiktokUsername} onChange={(e) => setTiktokUsername(e.target.value)} />
+          <Input label="Instagram" placeholder="username" value={instagramUsername} onChange={(e) => setInstagramUsername(e.target.value)} />
         </div>
+        <p className="text-sm text-text-secondary">Isi salah satu, TikTok atau Instagram.</p>
+        {formError && <Notice type="error">{formError}</Notice>}
+        <Button type="submit" size="lg" className="rounded-full" isLoading={isSubmitting}>
+          Simpan
+        </Button>
       </form>
-
-      {/* Account Switcher / Logout */}
-      <div className="mt-6 pt-5 border-t border-border-subtle/50 flex items-center justify-between text-xs text-text-secondary">
-        <span>{user.email}</span>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="inline-flex items-center gap-1.5 text-text-secondary hover:text-status-error transition-colors font-medium cursor-pointer"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Ganti Akun</span>
-        </button>
-      </div>
-    </Card>
+      <button type="button" onClick={handleLogout} className="min-h-11 text-sm font-bold text-text-secondary">
+        Keluar dari {user.email}
+      </button>
+    </AuthCard>
   );
 }
 
@@ -223,17 +135,7 @@ export default function CompleteProfilePage() {
     }
   }, [user, loading, isAdmin, router]);
 
-  // Show loading state while checking session
-  if (loading || !user) {
-    return (
-      <Card className="p-8 text-center text-text-secondary flex flex-col items-center justify-center min-h-[360px] rounded-[24px] bg-card-surface border-border-subtle">
-        <Loader2 className="w-7 h-7 animate-spin text-brand-blue mb-3" />
-        <span className="text-sm font-medium text-text-secondary">
-          Memeriksa status akun...
-        </span>
-      </Card>
-    );
-  }
+  if (loading || !user) return <AuthCardLoading />;
 
   // Once user is loaded and verified to have incomplete profile
   return <CompleteProfileForm user={user} />;

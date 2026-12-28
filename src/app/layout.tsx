@@ -1,40 +1,37 @@
-import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/lib/context/auth-context";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-plus-jakarta-sans",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
+const outfit = localFont({
+  src: "./fonts/outfit.woff2",
+  weight: "100 900",
+  variable: "--font-outfit",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Mr.BOB Creator Hub — Post Your Video, Claim Your Reward!",
+  title: "Mr.BOB Creator Hub",
   description:
-    "Platform UGC rewards resmi Mr.BOB Kampung Inggris. Bikin konten video TikTok atau IG Reels, kumpulkan poin dari views terverifikasi, dan tukarkan dengan berbagai merchandise dan program kelas gratis!",
-  icons: {
-    icon: "/favicon.ico",
-  },
+    "Posting video tentang Mr.BOB di TikTok atau Reels, kumpulkan poin dari views, tukar dengan hadiah.",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+// Dipasang sebelum halaman digambar supaya tema gelap tidak berkedip.
+const pasangTema = `try{if(localStorage.getItem("tema")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="id"
-      className={`${plusJakartaSans.variable} ${inter.variable} dark`}
-    >
-      <body className="min-h-screen bg-bg-main text-text-primary font-sans antialiased selection:bg-brand-blue selection:text-white">
+    <html lang="id" className={outfit.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: pasangTema }} />
+      </head>
+      <body className="min-h-screen bg-bg-main text-text-primary font-sans antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

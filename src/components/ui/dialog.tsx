@@ -43,7 +43,7 @@ export function Dialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-[rgba(18,17,24,.55)] redup"
         onClick={onClose}
       />
 
@@ -52,7 +52,7 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         className={cn(
-          "relative z-10 w-full max-w-lg rounded-[20px] bg-card-surface border border-border-subtle p-6 shadow-2xl shadow-black/80 transition-all",
+          "relative z-10 w-full max-w-lg rounded-[28px] bg-card-surface border border-border-subtle p-6 muncul",
           className
         )}
       >
@@ -72,7 +72,7 @@ export function Dialog({
             </div>
             <button
               onClick={onClose}
-              className="rounded-xl p-1.5 text-text-secondary hover:text-text-primary hover:bg-card-elevated transition-colors"
+              className="grid place-items-center w-11 h-11 shrink-0 -mt-2 -mr-2 rounded-full bg-card-elevated text-text-secondary hover:text-text-primary hover:bg-card-elevated transition-colors"
               aria-label="Tutup"
             >
               <X className="w-5 h-5" />

@@ -13,10 +13,13 @@ export interface Reward {
   requiredPoin: number;
   category: "Merchandise" | "Voucher" | "Program Kelas";
   rewardType: RewardType;
-  stock: number;
+  /** null = tidak dibatasi. */
+  stock: number | null;
   description: string;
   isAvailable: boolean;
   image?: string;
+  /** Urutan tampil. Kosong = diurutkan dari poin terkecil. */
+  sortOrder?: number | null;
   badge?: string;
   redemptionTerms?: string;
 }
@@ -218,3 +221,17 @@ export const OFFICIAL_REWARDS: Reward[] = [
     redemptionTerms: "Paket VIP all-inclusive: fasilitas asrama ber-AC 7-up, pendampingan khusus, dan VIP event pass.",
   },
 ];
+
+/** Ikon 3D pengganti foto. Dipakai kalau admin belum mengunggah foto hadiahnya. */
+export function rewardIcon(reward: Pick<Reward, "id" | "name" | "rewardType">): string {
+  const nama = reward.name.toLowerCase();
+  if (/keychain|gantungan/.test(nama)) return "key";
+  if (/notebook|buku/.test(nama)) return "notebook";
+  if (/shirt|kaos/.test(nama)) return "tshirt";
+  if (/private|speaking/.test(nama)) return "studio_microphone";
+  if (/7-up/.test(nama)) return "trophy";
+  if (/\d-up/.test(nama)) return "house_with_garden";
+  if (reward.rewardType === "voucher") return "ticket";
+  if (reward.rewardType === "merchandise") return "wrapped_gift";
+  return "graduation_cap";
+}

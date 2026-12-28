@@ -60,7 +60,7 @@ export function Avatar({
             onError={() => setFailedSrc(src || "")}
           />
         ) : (
-          <span className="text-brand-blue">{getInitials(name)}</span>
+          <span className="text-brand-ink">{getInitials(name)}</span>
         )}
       </div>
       {status && (

@@ -13,7 +13,7 @@
 $$\text{1.000 verified views} = \text{10 Poin} \quad \left(\text{points} = \lfloor \text{views} / 100 \rfloor\right)$$
 
 - **Zero Follower Barrier:** Open to all creators without minimum follower requirements.
-- **Permanent Dark Mode:** High-contrast, sleek SaaS-grade design system (`#0B0D11` background, `#397BE8` primary blue).
+- **Tema terang dan gelap:** merah Mr.BOB `#D81114`, huruf Outfit, ikon 3D. Aturan desain ada di `CLAUDE.md`.
 - **30-Day Submission Window:** Videos must be submitted within 30 calendar days of publication.
 - **6-Month Point Expiration:** Points remain valid for 6 calendar months; lots closest to expiration are prioritized first upon redemption.
 
@@ -82,7 +82,7 @@ npm start
 │   │   │   ├── creator/       # Creator portal (/creator/dashboard, etc.)
 │   │   │   └── admin/         # Admin portal (/admin/dashboard, etc.)
 │   │   ├── api/               # API routes (/api/auth/me, health)
-│   │   ├── globals.css        # Permanent dark theme & Tailwind v4 design tokens
+│   │   ├── globals.css        # Warna terang dan gelap & Tailwind v4 design tokens
 │   │   ├── layout.tsx         # Root layout with Plus Jakarta Sans & AuthProvider
 │   │   └── page.tsx           # Full 9-section landing page
 │   ├── components/

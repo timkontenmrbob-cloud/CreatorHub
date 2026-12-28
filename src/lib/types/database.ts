@@ -414,6 +414,8 @@ export type Database = {
           reward_type: "merchandise" | "voucher" | "class_program";
           availability: boolean;
           redemption_terms: string | null;
+          stock?: number | null;
+          sort_order?: number | null;
           created_at: string;
           updated_at: string;
         };
@@ -426,6 +428,8 @@ export type Database = {
           reward_type: "merchandise" | "voucher" | "class_program";
           availability?: boolean;
           redemption_terms?: string | null;
+          stock?: number | null;
+          sort_order?: number | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -438,9 +442,17 @@ export type Database = {
           reward_type?: "merchandise" | "voucher" | "class_program";
           availability?: boolean;
           redemption_terms?: string | null;
+          stock?: number | null;
+          sort_order?: number | null;
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
+      };
+      site_content: {
+        Row: { id: string; content: Json; updated_at: string; updated_by: string | null };
+        Insert: { id: string; content: Json; updated_at?: string; updated_by?: string | null };
+        Update: { id?: string; content?: Json; updated_at?: string; updated_by?: string | null };
         Relationships: [];
       };
       redemptions: {
@@ -692,6 +704,25 @@ export type Database = {
           p_idempotency_key?: string | null;
         };
         Returns: Json;
+      };
+      admin_update_creator: {
+        Args: {
+          p_user_id: string;
+          p_full_name: string;
+          p_tiktok_username?: string | null;
+          p_instagram_username?: string | null;
+          p_whatsapp_number?: string | null;
+        };
+        Returns: undefined;
+      };
+      admin_reduce_points: {
+        Args: {
+          p_user_id: string;
+          p_points: number;
+          p_description: string;
+          p_idempotency_key: string;
+        };
+        Returns: undefined;
       };
       expire_overdue_point_lots: {
         Args: Record<string, never>;

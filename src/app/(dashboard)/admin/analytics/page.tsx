@@ -1,283 +1,177 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
-import {
-  QuarterName,
-  QuarterlyAnalyticsData,
-} from "@/lib/types/analytics";
-import { getLatestCompletedQuarter } from "@/lib/supabase/analytics";
-import { PeriodSelector } from "@/components/admin/analytics/period-selector";
-import { KPICards } from "@/components/admin/analytics/kpi-cards";
-import { MonthlyChart } from "@/components/admin/analytics/monthly-chart";
-import { PlatformComparison } from "@/components/admin/analytics/platform-comparison";
-import { TopRankings } from "@/components/admin/analytics/top-rankings";
-import { ContentFormatSection } from "@/components/admin/analytics/content-format-section";
-import { CampaignCostSection } from "@/components/admin/analytics/campaign-cost-section";
-import { SnapshotBanner } from "@/components/admin/analytics/snapshot-banner";
-import { ExecutiveSummaryModal } from "@/components/admin/analytics/executive-summary-modal";
+import { useCallback, useEffect, useState } from "react";
+import { Download, TrendingDown, TrendingUp } from "lucide-react";
+import { Batang } from "@/components/admin/analytics/batang";
+import { Costs } from "@/components/admin/analytics/costs";
+import { Finalize } from "@/components/admin/analytics/finalize";
+import { Formats } from "@/components/admin/analytics/formats";
+import { CreatorList } from "@/components/leaderboard/creator-list";
 import { Button } from "@/components/ui/button";
-import {
-  BarChart3,
-  FileText,
-  FileDown,
-  RefreshCw,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
+import { PageTitle } from "@/components/ui/page-title";
+import { Pilih } from "@/components/ui/pilih";
+import { Tabs } from "@/components/ui/tabs";
+import { downloadQuarterlyPdf } from "@/lib/pdf/download";
+import { getLatestCompletedQuarter } from "@/lib/supabase/analytics";
+import type { MonthlyBreakdownItem, QoQMetric, QuarterlyAnalyticsData, QuarterName } from "@/lib/types/analytics";
+import { formatPoints } from "@/lib/utils";
+
+type Ukuran = "verifiedViews" | "submittedVideos" | "participatingCreators" | "pointsIssued";
+
+const UKURAN: { value: Ukuran; label: string }[] = [
+  { value: "verifiedViews", label: "Views" },
+  { value: "submittedVideos", label: "Video" },
+  { value: "participatingCreators", label: "Kreator" },
+  { value: "pointsIssued", label: "Poin" },
+];
 
 export default function AdminAnalyticsPage() {
-  // Default to the latest completed quarter (e.g. Q3 2026 if today is in Q4)
-  const defaultQuarter = getLatestCompletedQuarter();
-  const [year, setYear] = useState<number>(defaultQuarter.year);
-  const [quarter, setQuarter] = useState<QuarterName>(defaultQuarter.quarter);
-
+  const [{ year, quarter }, setPeriode] = useState(() => {
+    const q = getLatestCompletedQuarter();
+    return { year: q.year, quarter: q.quarter as QuarterName };
+  });
   const [data, setData] = useState<QuarterlyAnalyticsData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  const [gagal, setGagal] = useState<string | null>(null);
+  const [ukuran, setUkuran] = useState<Ukuran>("verifiedViews");
+  const [unduh, setUnduh] = useState(false);
 
-  const loadData = useCallback(async (isSilent = false) => {
-    try {
-      if (!isSilent) setIsLoading(true);
-      else setIsRefreshing(true);
-      setError(null);
-
-      const res = await fetch(`/api/admin/analytics?year=${year}&quarter=${quarter}`);
-      const json = await res.json();
-
-      if (!res.ok) {
-        throw new Error(json.error || "Gagal memuat data analitik.");
-      }
-
-      setData(json.data);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Terjadi kesalahan saat memuat analitik.";
-      setError(msg);
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
+  const ambil = useCallback(async () => {
+    const res = await fetch(`/api/admin/analytics?year=${year}&quarter=${quarter}`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.data) throw new Error("Analitik belum bisa dibuka. Coba lagi.");
+    return json.data as QuarterlyAnalyticsData;
   }, [year, quarter]);
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/admin/analytics?year=${year}&quarter=${quarter}`)
-      .then((res) => res.json())
-      .then((json) => {
-        if (!active) return;
-        if (json.success && json.data) {
-          setData(json.data);
-          setError(null);
-        } else {
-          setError(json.error || "Gagal memuat data analitik.");
-        }
-      })
-      .catch((err) => {
-        if (!active) return;
-        const msg = err instanceof Error ? err.message : "Gagal memuat data.";
-        setError(msg);
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-
+    ambil()
+      .then((d) => active && setData(d))
+      .catch((e: Error) => active && setGagal(e.message));
     return () => {
       active = false;
     };
-  }, [year, quarter]);
+  }, [ambil]);
 
-  function handlePeriodChange(newYear: number, newQuarter: QuarterName) {
-    setYear(newYear);
-    setQuarter(newQuarter);
-  }
+  const segarkan = async () => setData(await ambil());
 
-  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const pindahPeriode = (p: Partial<{ year: number; quarter: QuarterName }>) => {
+    setData(null);
+    setGagal(null);
+    setPeriode((lama) => ({ ...lama, ...p }));
+  };
 
-  async function handleDownloadPdf() {
-    if (!data) return;
-    setIsDownloadingPdf(true);
+  const unduhPdf = async () => {
+    setUnduh(true);
+    setGagal(null);
     try {
-      const response = await fetch(`/api/admin/analytics/pdf?year=${year}&quarter=${quarter}`);
-      if (!response.ok) {
-        throw new Error("Gagal mengunduh laporan PDF.");
-      }
-      const blob = await response.blob();
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = downloadUrl;
-      a.download = `Laporan-UGC-MrBOB-${quarter}-${year}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(downloadUrl);
-    } catch (err) {
-      console.error("Server PDF download failed, using client fallback:", err);
-      try {
-        const { generateQuarterlyPDF } = await import("@/lib/pdf/generate-quarterly-report");
-        const doc = generateQuarterlyPDF(data);
-        doc.save(`Laporan-UGC-MrBOB-${quarter}-${year}.pdf`);
-      } catch {
-        alert("Gagal mengunduh laporan PDF. Silakan coba kembali.");
-      }
+      await downloadQuarterlyPdf(year, quarter);
+    } catch {
+      setGagal("Laporannya belum bisa diunduh. Coba lagi.");
     } finally {
-      setIsDownloadingPdf(false);
+      setUnduh(false);
     }
-  }
+  };
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-brand-blue/10 border border-brand-blue/30 text-brand-blue">
-              <BarChart3 className="w-5 h-5" />
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight">
-              UGC Analytics
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            Evaluasi berkala performa kampanye UGC per triwulan (Q1, Q2, Q3, Q4) berbasis data riil.
-          </p>
-        </div>
-
-        {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => loadData(true)}
-            disabled={isLoading || isRefreshing}
-            className="flex items-center gap-1.5 text-xs font-semibold"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
-            <span>Segarkan</span>
+    <div className="flex flex-col gap-4 lg:gap-5">
+      <PageTitle
+        action={
+          <Button onClick={unduhPdf} isLoading={unduh} disabled={!data}>
+            {!unduh && <Download className="w-4.5 h-4.5" />}
+            Unduh PDF
           </Button>
+        }
+      >
+        Analitik
+      </PageTitle>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsSummaryOpen(true)}
-            disabled={!data || isLoading}
-            className="flex items-center gap-1.5 text-xs font-semibold"
-          >
-            <FileText className="w-3.5 h-3.5 text-brand-blue" />
-            <span>Ringkasan Eksekutif</span>
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={handleDownloadPdf}
-            disabled={!data || isLoading || isDownloadingPdf}
-            className="flex items-center gap-1.5 bg-brand-blue hover:bg-brand-blue/90 text-white text-xs font-semibold shadow-md shadow-brand-blue/20"
-          >
-            <FileDown className={`w-3.5 h-3.5 ${isDownloadingPdf ? "animate-bounce" : ""}`} />
-            <span>{isDownloadingPdf ? "Menyiapkan PDF..." : "Download Laporan PDF"}</span>
-          </Button>
-        </div>
+      <div className="flex items-center gap-2.5">
+        <Pilih<number>
+          className="w-28 shrink-0"
+          value={year}
+          onChange={(y) => pindahPeriode({ year: y })}
+          options={[2026, 2025].map((y) => ({ value: y, label: String(y) }))}
+        />
+        <Tabs<QuarterName>
+          label="Kuartal"
+          value={quarter}
+          onChange={(q) => pindahPeriode({ quarter: q })}
+          items={(["Q1", "Q2", "Q3", "Q4"] as const).map((q) => ({ value: q, label: q }))}
+        />
       </div>
 
-      {/* Period Selector */}
-      {data && (
-        <PeriodSelector
-          selectedYear={year}
-          selectedQuarter={quarter}
-          period={data.period}
-          onSelectPeriod={handlePeriodChange}
-        />
-      )}
+      {gagal && <Notice type="error">{gagal}</Notice>}
+      {!data ? (
+        !gagal && (
+          <>
+            <div className="sk h-40" />
+            <div className="sk h-72" />
+          </>
+        )
+      ) : (
+        <>
+          <section aria-label="Angka utama" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+            <Angka label="Views" nilai={data.kpis.totalVerifiedViews} beda={data.qoq.verifiedViews} />
+            <Angka label="Video dikirim" nilai={data.kpis.totalSubmissions} beda={data.qoq.submissions} />
+            <Angka label="Kreator ikut" nilai={data.kpis.participatingCreators} beda={data.qoq.creators} />
+            <Angka label="Poin diberikan" nilai={data.kpis.totalPointsIssued} beda={data.qoq.pointsIssued} />
+          </section>
 
-      {/* Loading State */}
-      {isLoading && (
-        <div className="flex flex-col items-center justify-center py-20 bg-bg-secondary rounded-2xl border border-border-subtle">
-          <Loader2 className="w-8 h-8 text-brand-blue animate-spin mb-3" />
-          <p className="text-sm font-semibold text-text-primary">Menghitung Data Analitik Kuartalan...</p>
-          <span className="text-xs text-text-secondary mt-1">
-            Mengolah data submission, verified views, poin, dan biaya riil
-          </span>
-        </div>
-      )}
+          <Finalize period={data.period} snapshot={data.activeSnapshot} onChange={segarkan} />
 
-      {/* Error State */}
-      {error && !isLoading && (
-        <div className="p-6 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-start gap-3 text-rose-400">
-          <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-          <div>
-            <h4 className="text-sm font-bold">Gagal Memuat Analitik</h4>
-            <p className="text-xs mt-1">{error}</p>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => loadData()}
-              className="mt-3 text-xs border-rose-500/40 text-rose-300 hover:bg-rose-500/20"
-            >
-              Coba Lagi
-            </Button>
+          <div className="grid gap-4 lg:gap-5 lg:grid-cols-2 items-start">
+            <Card className="p-4 sm:p-6 flex flex-col gap-5">
+              <h2 className="text-lg font-bold">Per bulan</h2>
+              <Tabs label="Yang dilihat" value={ukuran} onChange={setUkuran} items={UKURAN} />
+              <Batang isi={data.monthlyBreakdown.map((m: MonthlyBreakdownItem) => ({ label: m.monthName, nilai: m[ukuran], teks: formatPoints(m[ukuran]) }))} />
+            </Card>
+
+            <Card className="p-4 sm:p-6 flex flex-col gap-5">
+              <h2 className="text-lg font-bold">Hasil cek video</h2>
+              <Batang
+                isi={[
+                  ["Disetujui", data.kpis.approvedCount],
+                  ["Ditolak", data.kpis.rejectedCount],
+                  ["Menunggu", data.kpis.pendingCount],
+                ].map(([label, n]) => ({ label: String(label), nilai: Number(n), teks: formatPoints(Number(n)) }))}
+              />
+            </Card>
+
+            <Card className="p-4 sm:p-6 flex flex-col gap-5">
+              <h2 className="text-lg font-bold">Platform</h2>
+              <Batang isi={data.platformComparison.map((p) => ({ label: p.platform, nilai: p.totalVerifiedViews, teks: `${formatPoints(p.totalVerifiedViews)} views` }))} />
+            </Card>
+
+            <Formats jenis={data.contentFormats} videos={data.topVideos} onChange={segarkan} />
+
+            <Card className="p-4 sm:p-6">
+              <h2 className="text-lg font-bold mb-1">Kreator teratas</h2>
+              {data.topCreators.length === 0 ? <p className="py-6 text-center text-text-secondary">Belum ada</p> : <CreatorList creators={data.topCreators} />}
+            </Card>
+
+            <Costs biaya={data.rewardCosts} year={year} quarter={quarter} onChange={segarkan} />
           </div>
-        </div>
-      )}
-
-      {/* Main Dashboard Content */}
-      {data && !isLoading && (
-        <div className="space-y-6">
-          {/* 1. Snapshot & Finalization Status Banner */}
-          <SnapshotBanner
-            period={data.period}
-            snapshots={data.snapshots}
-            activeSnapshot={data.activeSnapshot}
-            onSnapshotSaved={() => loadData(true)}
-          />
-
-          {/* 2. Primary 6 KPI Cards with QoQ */}
-          <KPICards
-            kpis={data.kpis}
-            qoq={data.qoq}
-            previousQuarterLabel={data.previousPeriod.quarterLabel}
-          />
-
-          {/* 3. Monthly Performance Breakdown */}
-          <MonthlyChart
-            monthlyData={data.monthlyBreakdown}
-            quarterLabel={data.period.quarterLabel}
-          />
-
-          {/* 4. Platform Performance (TikTok vs Instagram Reels) */}
-          <PlatformComparison platforms={data.platformComparison} />
-
-          {/* 5. Top 10 Creators & Top 10 Videos */}
-          <TopRankings
-            creators={data.topCreators}
-            videos={data.topVideos}
-            quarterLabel={data.period.quarterLabel}
-          />
-
-          {/* 6. Content Format Analysis */}
-          <ContentFormatSection
-            contentFormats={data.contentFormats}
-            hasContentClassification={data.hasContentClassification}
-            videos={data.topVideos}
-            onRefresh={() => loadData(true)}
-          />
-
-          {/* 7. Reward & Campaign Cost Analysis (CPV) */}
-          <CampaignCostSection
-            costSummary={data.rewardCosts}
-            kpis={data.kpis}
-            year={year}
-            quarter={quarter}
-            onRefresh={() => loadData(true)}
-          />
-
-          {/* Executive Summary Modal */}
-          <ExecutiveSummaryModal
-            isOpen={isSummaryOpen}
-            onClose={() => setIsSummaryOpen(false)}
-            data={data}
-          />
-        </div>
+        </>
       )}
     </div>
+  );
+}
+
+function Angka({ label, nilai, beda }: { label: string; nilai: number; beda: QoQMetric<number> }) {
+  const naik = beda.difference >= 0;
+  const Panah = naik ? TrendingUp : TrendingDown;
+  return (
+    <Card className="p-4 sm:p-5 min-w-0">
+      <b className="block text-[26px] sm:text-[32px] leading-tight font-extrabold tabular-nums">{formatPoints(nilai)}</b>
+      <span className="block text-sm text-text-secondary">{label}</span>
+      {beda.percentageChange !== null && (
+        <span className={`mt-1.5 flex items-center gap-1 text-sm font-bold ${naik ? "text-status-success" : "text-status-error"}`}>
+          <Panah className="w-4 h-4" />
+          {Math.abs(beda.percentageChange)}% dari kuartal lalu
+        </span>
+      )}
+    </Card>
   );
 }

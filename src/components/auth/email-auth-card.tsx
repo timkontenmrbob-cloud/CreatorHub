@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
-import { Card } from "@/components/ui/card";
+import { AuthCard } from "@/components/auth/auth-card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,15 +13,19 @@ import {
   resendConfirmation,
   resetPassword,
 } from "@/lib/supabase/auth";
-import { AlertCircle, Eye, EyeOff, MailCheck } from "lucide-react";
+import { Notice } from "@/components/ui/notice";
+import { Eye, EyeOff } from "lucide-react";
 
 type Mode = "login" | "register" | "forgot";
 
 const TITLES: Record<Mode, string> = {
-  login: "Masuk",
-  register: "Buat Akun",
-  forgot: "Lupa Kata Sandi",
+  login: "Masuk ke akunmu",
+  register: "Buat akun",
+  forgot: "Lupa kata sandi",
 };
+
+const TOMBOL_KEDUA =
+  "tekan flex items-center justify-center min-h-13 rounded-full border border-border-subtle bg-card-surface font-bold hover:border-aksen";
 
 export function EmailAuthCard({ mode }: { mode: Mode }) {
   const router = useRouter();
@@ -115,73 +119,31 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
     }
   };
 
-  // "Check your email" state
   if (sentTo) {
     return (
-      <Card className="p-6 sm:p-8 rounded-[24px] bg-card-surface border-border-subtle text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
-          <MailCheck className="h-6 w-6" />
-        </div>
-        <h2 className="text-xl font-bold text-text-primary">Cek email kamu</h2>
-        <p className="mt-2 text-sm text-text-secondary">
-          Kami kirim link {mode === "forgot" ? "untuk atur ulang kata sandi" : "konfirmasi"} ke
-          <br />
-          <span className="font-semibold text-text-primary">{sentTo}</span>
+      <AuthCard title="Cek email kamu">
+        <p className="text-center">
+          Link {mode === "forgot" ? "untuk mengganti kata sandi" : "konfirmasi"} sudah dikirim ke <b className="break-words">{sentTo}</b>. Kalau tidak
+          ada, cek folder Spam.
         </p>
-
-        {displayError && <p className="mt-4 text-xs text-status-error">{displayError}</p>}
-        {resent && !displayError && <p className="mt-4 text-xs text-status-success">Email terkirim ulang.</p>}
-
-        <div className="mt-6 space-y-2">
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full justify-center"
-            onClick={handleResend}
-            disabled={cooldown > 0}
-          >
-            {cooldown > 0 ? `Kirim ulang (${cooldown})` : "Kirim ulang"}
-          </Button>
-          <p className="text-xs text-text-secondary/70">Tidak ada? Cek folder Spam.</p>
-        </div>
-
-        <Link href="/login" className="mt-6 inline-block text-xs text-brand-blue hover:underline">
-          Kembali ke halaman masuk
+        {displayError && <Notice type="error">{displayError}</Notice>}
+        {resent && !displayError && <Notice type="success">Email sudah dikirim ulang.</Notice>}
+        <Button type="button" size="lg" className="rounded-full" onClick={handleResend} disabled={cooldown > 0}>
+          {cooldown > 0 ? `Kirim ulang (${cooldown})` : "Kirim ulang"}
+        </Button>
+        <Link href="/login" className={TOMBOL_KEDUA}>
+          Kembali
         </Link>
-      </Card>
+      </AuthCard>
     );
   }
 
   return (
-    <Card className="p-6 sm:p-8 rounded-[24px] bg-card-surface border-border-subtle">
-      <h2 className="text-xl sm:text-2xl font-bold text-text-primary tracking-tight text-center">
-        {TITLES[mode]}
-      </h2>
-      {mode === "forgot" && (
-        <p className="mt-1 text-center text-sm text-text-secondary">Kami kirim link ke emailmu.</p>
-      )}
-
-      {displayError && (
-        <div
-          role="alert"
-          className="mt-5 p-3 rounded-xl bg-status-error/15 border border-status-error/30 text-xs text-status-error flex items-start gap-2"
-        >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-px" />
-          <span>{displayError}</span>
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+    <AuthCard title={TITLES[mode]}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {mode === "register" && (
-          <Input
-            label="Nama"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoComplete="name"
-            required
-          />
+          <Input label="Nama" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Masukkan nama" required />
         )}
-
         <Input
           label="Email"
           type="email"
@@ -189,70 +151,44 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
           inputMode="email"
-          placeholder="nama@email.com"
+          placeholder="Masukkan email"
           required
         />
-
         {mode !== "forgot" && (
-          <div className="space-y-1.5">
-            <div className="relative">
-              <Input
-                label="Kata Sandi"
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={mode === "register" ? "new-password" : "current-password"}
-                placeholder={mode === "register" ? "Minimal 8 karakter" : undefined}
-                className="pr-11"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 bottom-2.5 p-0.5 text-text-secondary hover:text-text-primary"
-                aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            {mode === "login" && (
-              <div className="text-right">
-                <Link href="/forgot-password" className="text-xs text-brand-blue hover:underline">
-                  Lupa kata sandi?
-                </Link>
-              </div>
-            )}
+          <div className="relative">
+            <Input
+              label="Kata sandi"
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={mode === "register" ? "new-password" : "current-password"}
+              placeholder={mode === "register" ? "Minimal 8 karakter" : "Masukkan kata sandi"}
+              className="!pr-13"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-1 bottom-0.5 w-11 h-11 grid place-items-center text-text-secondary"
+              aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+            >
+              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+            </button>
           </div>
         )}
-
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          isLoading={submitting}
-          className="w-full justify-center"
-        >
-          {mode === "login" ? "Masuk" : mode === "register" ? "Daftar" : "Kirim Link"}
+        {mode === "login" && (
+          <Link href="/forgot-password" className="self-end -my-2 min-h-11 flex items-center text-sm font-bold text-brand-ink">
+            Lupa kata sandi?
+          </Link>
+        )}
+        {displayError && <Notice type="error">{displayError}</Notice>}
+        <Button type="submit" size="lg" isLoading={submitting} className="rounded-full">
+          {mode === "login" ? "Masuk" : mode === "register" ? "Daftar" : "Kirim link"}
         </Button>
       </form>
-
-      <p className="mt-6 text-center text-sm text-text-secondary">
-        {mode === "login" ? (
-          <>
-            Belum punya akun?{" "}
-            <Link href="/register" className="font-semibold text-brand-blue hover:underline">
-              Daftar
-            </Link>
-          </>
-        ) : (
-          <>
-            {mode === "register" ? "Sudah punya akun? " : ""}
-            <Link href="/login" className="font-semibold text-brand-blue hover:underline">
-              {mode === "register" ? "Masuk" : "Kembali ke halaman masuk"}
-            </Link>
-          </>
-        )}
-      </p>
-    </Card>
+      <Link href={mode === "login" ? "/register" : "/login"} className={TOMBOL_KEDUA}>
+        {mode === "login" ? "Buat akun baru" : mode === "register" ? "Sudah punya akun" : "Kembali"}
+      </Link>
+    </AuthCard>
   );
 }

@@ -1,4 +1,5 @@
 import { createClient } from "./client";
+import type { Database } from "../types/database";
 import {
   Reward,
   Redemption,
@@ -40,44 +41,53 @@ export function saveStoredRedemptions(map: Map<string, Redemption>) {
   }
 }
 
+type RewardRow = Database["public"]["Tables"]["rewards"]["Row"];
+
+export function mapRewardRow(row: RewardRow): Reward {
+  return {
+    id: row.id,
+    name: row.name,
+    requiredPoin: row.required_points,
+    category:
+      row.reward_type === "merchandise"
+        ? "Merchandise"
+        : row.reward_type === "voucher"
+        ? "Voucher"
+        : "Program Kelas",
+    rewardType: row.reward_type,
+    stock: row.stock ?? null,
+    sortOrder: row.sort_order ?? null,
+    description: row.description,
+    isAvailable: row.availability,
+    // Foto contoh lama dari Unsplash diabaikan, diganti ikon.
+    image: row.image_path && !row.image_path.includes("images.unsplash.com") ? row.image_path : undefined,
+    redemptionTerms: row.redemption_terms || undefined,
+  };
+}
+
+/** Urutan yang diatur admin lebih dulu, lalu poin terkecil. */
+export function sortRewards(rewards: Reward[]): Reward[] {
+  return [...rewards].sort(
+    (a, b) =>
+      (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) ||
+      a.requiredPoin - b.requiredPoin
+  );
+}
+
 /**
- * Fetch official reward catalog
- * Tries remote Supabase rewards table first, falls back gracefully to OFFICIAL_REWARDS
+ * Katalog hadiah dari database, sumber yang sama untuk landing dan aplikasi.
+ * Daftar bawaan hanya dipakai kalau database tidak bisa dihubungi.
  */
 export async function fetchRewardsCatalog(): Promise<Reward[]> {
   const supabase = createClient();
 
   try {
-    const { data, error } = await supabase
-      .from("rewards")
-      .select("*")
-      .order("required_points", { ascending: true });
-
-    if (!error && data && data.length > 0) {
-      return data.map((row) => ({
-        id: row.id,
-        name: row.name,
-        requiredPoin: row.required_points,
-        category:
-          row.reward_type === "merchandise"
-            ? "Merchandise"
-            : row.reward_type === "voucher"
-            ? "Voucher"
-            : "Program Kelas",
-        rewardType: row.reward_type,
-        stock: 100, // Kept internal, never shown on cards
-        description: row.description,
-        isAvailable: row.availability,
-        // Ignore old stock placeholder photos; cards fall back to a category icon
-        image: row.image_path && !row.image_path.includes("images.unsplash.com") ? row.image_path : undefined,
-        redemptionTerms: row.redemption_terms || undefined,
-      }));
-    }
+    const { data, error } = await supabase.from("rewards").select("*");
+    if (!error && data && data.length > 0) return sortRewards(data.map(mapRewardRow));
   } catch (err) {
     console.warn("Using offline official rewards fallback:", err);
   }
 
-  // Fallback to official 13 rewards
   return OFFICIAL_REWARDS;
 }
 
@@ -88,6 +98,8 @@ export async function fetchRewardDetail(rewardId: string): Promise<Reward | null
   const catalog = await fetchRewardsCatalog();
   return catalog.find((r) => r.id === rewardId) || null;
 }
+
+class RedemptionRejected extends Error {}
 
 export interface RedeemRewardParams {
   creatorId: string;
@@ -140,6 +152,10 @@ export async function redeemReward(
       p_idempotency_key: idempotencyKey,
     });
 
+    // Ditolak database (stok habis, poin kurang): jangan diteruskan ke jalur cadangan,
+    // karena jalur itu bisa melaporkan berhasil padahal penukarannya ditolak.
+    if (error && error.code !== "PGRST202") throw new RedemptionRejected(error.message);
+
     if (!error && data) {
       const parsed = typeof data === "string" ? JSON.parse(data) : data;
       return {
@@ -152,6 +168,7 @@ export async function redeemReward(
       };
     }
   } catch (rpcErr) {
+    if (rpcErr instanceof RedemptionRejected) throw rpcErr;
     console.warn("RPC redeem_reward_atomic failed, attempting transactional fallback:", rpcErr);
   }
 
@@ -388,15 +405,7 @@ export async function fetchAdminRedemptions(statusFilter?: string): Promise<Rede
   try {
     let query = supabase
       .from("redemptions")
-      .select(`
-        *,
-        profiles:creator_id (
-          full_name,
-          email,
-          avatar_url,
-          whatsapp_number
-        )
-      `)
+      .select("*")
       .order("requested_at", { ascending: false })
       .order("id", { ascending: false });
 
@@ -406,15 +415,16 @@ export async function fetchAdminRedemptions(statusFilter?: string): Promise<Rede
 
     const { data, error } = await query;
 
-    if (!error && data && data.length > 0) {
+    if (!error && data) {
+      // Penukaran dan profil sama-sama terhubung ke akun, bukan satu sama lain, jadi profilnya diambil terpisah.
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name, email, avatar_url, whatsapp_number")
+        .in("id", [...new Set(data.map((row) => row.creator_id))]);
+      const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
       const mapped: Redemption[] = data.map((row) => {
         const rewardInfo = catalogMap.get(row.reward_id);
-        const profile = row.profiles as {
-          full_name?: string;
-          email?: string;
-          avatar_url?: string | null;
-          whatsapp_number?: string | null;
-        } | null;
+        const profile = profileMap.get(row.creator_id);
 
         return {
           id: row.id,

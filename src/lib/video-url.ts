@@ -18,7 +18,7 @@ export function normalizeVideoUrl(rawUrl: string): {
   data?: NormalizedVideo;
 } {
   if (!rawUrl || typeof rawUrl !== "string") {
-    return { isValid: false, error: "URL video wajib diisi." };
+    return { isValid: false, error: "Tempel link video dulu." };
   }
 
   const trimmed = rawUrl.trim();
@@ -29,7 +29,7 @@ export function normalizeVideoUrl(rawUrl: string): {
     const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
     urlObj = new URL(withProtocol);
   } catch {
-    return { isValid: false, error: "Format tautan video tidak valid." };
+    return { isValid: false, error: "Link videonya belum benar." };
   }
 
   const host = urlObj.hostname.toLowerCase().replace(/^www\./, "");
@@ -86,7 +86,7 @@ export function normalizeVideoUrl(rawUrl: string): {
 
     return {
       isValid: false,
-      error: "Tautan TikTok harus mengarah ke video spesifik (contoh: https://www.tiktok.com/@mrbob/video/... atau vt.tiktok.com/...)",
+      error: "Pakai link videonya, bukan link profil TikTok.",
     };
   }
 
@@ -109,12 +109,12 @@ export function normalizeVideoUrl(rawUrl: string): {
 
     return {
       isValid: false,
-      error: "Tautan Instagram harus mengarah ke Reel atau Postingan video (contoh: https://www.instagram.com/reel/CODE/)",
+      error: "Pakai link Reels, bukan link profil Instagram.",
     };
   }
 
   return {
     isValid: false,
-    error: "Platform tidak didukung. Harap masukkan tautan video dari TikTok atau Instagram Reels.",
+    error: "Pakai link dari TikTok atau Instagram Reels.",
   };
 }

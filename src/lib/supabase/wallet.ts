@@ -323,21 +323,24 @@ export async function triggerExpireOverdueLots(): Promise<{
 /**
  * Admin: Fetch all creators with their wallet balances
  */
-export async function fetchCreatorsWithBalances(): Promise<
-  Array<{
-    id: string;
-    fullName: string;
-    email: string;
-    avatarUrl?: string | null;
-    availablePoints: number;
-    expiringSoonPoints: number;
-    totalEarned: number;
-  }>
-> {
+export interface CreatorBalance {
+  id: string;
+  fullName: string;
+  email: string;
+  avatarUrl?: string | null;
+  tiktokUsername: string;
+  instagramUsername: string;
+  whatsappNumber: string;
+  availablePoints: number;
+  expiringSoonPoints: number;
+  totalEarned: number;
+}
+
+export async function fetchCreatorsWithBalances(): Promise<CreatorBalance[]> {
   const supabase = createClient();
 
   const [{ data: profiles }, { data: lots }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, email, avatar_url").order("created_at", { ascending: false }),
+    supabase.from("profiles").select("id, full_name, email, avatar_url, tiktok_username, instagram_username, whatsapp_number").order("created_at", { ascending: false }),
     supabase.from("point_lots").select("user_id, original_points, remaining_points, expires_at"),
   ]);
 
@@ -367,6 +370,9 @@ export async function fetchCreatorsWithBalances(): Promise<
       fullName: p.full_name,
       email: p.email,
       avatarUrl: p.avatar_url,
+      tiktokUsername: p.tiktok_username || "",
+      instagramUsername: p.instagram_username || "",
+      whatsappNumber: p.whatsapp_number || "",
       availablePoints: stats.available,
       expiringSoonPoints: stats.expiring,
       totalEarned: stats.earned,
@@ -398,11 +404,7 @@ export async function fetchAdminTransactionLedger(limit = 100): Promise<
       reference_id,
       idempotency_key,
       description,
-      created_at,
-      profiles:user_id (
-        full_name,
-        email
-      )
+      created_at
     `)
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -412,8 +414,14 @@ export async function fetchAdminTransactionLedger(limit = 100): Promise<
     return [];
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (transactions || []).map((row: any) => ({
+  // Riwayat dan profil sama-sama terhubung ke akun, bukan satu sama lain, jadi profilnya diambil terpisah.
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, full_name, email")
+    .in("id", [...new Set((transactions || []).map((t) => t.user_id))]);
+  const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
+
+  return (transactions || []).map((row) => ({
     id: row.id,
     userId: row.user_id,
     transactionType: row.transaction_type,
@@ -423,7 +431,7 @@ export async function fetchAdminTransactionLedger(limit = 100): Promise<
     idempotencyKey: row.idempotency_key,
     description: row.description,
     createdAt: row.created_at,
-    userFullName: row.profiles?.full_name,
-    userEmail: row.profiles?.email,
+    userFullName: profileMap.get(row.user_id)?.full_name,
+    userEmail: profileMap.get(row.user_id)?.email,
   }));
 }

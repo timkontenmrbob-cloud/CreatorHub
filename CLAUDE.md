@@ -1,0 +1,19 @@
+@AGENTS.md
+
+# Aturan desain Mr.BOB Creator Hub
+
+- Warna hanya lewat variabel di `src/app/globals.css`. Merah pekat (`bg-brand`) untuk satu tombol utama per layar. Emas hanya untuk poin.
+- Setiap layar harus terbaca di tema terang dan gelap, HP dan komputer.
+- Di HP: tidak ada tabel atau tab yang digeser ke samping (kecuali galeri video dan hadiah di landing), statistik satu baris, tombol minimal 44px, isian 16px.
+- Ikon 3D dari `public/icons` lewat `<I3>`. Ikon garis (lucide) hanya untuk tindakan kecil.
+- Kalimat pendek, bahasa Indonesia santai. Hapus keterangan yang tidak menambah apa-apa. Jangan pakai titik tengah sebagai pemisah.
+- Jangan pakai `alert`, `confirm`, `<select>`, tanggal bawaan browser, atau atribut `title`. Pakai `Dialog`, `TombolHapus`, `Pilih`, `Tanggal`.
+- Pesan gagal bilang apa yang harus dilakukan, tanpa istilah teknis.
+- Jangan mengarang testimoni, angka, atau aktivitas pengguna.
+
+# Isi yang diedit admin
+
+- Hadiah (`rewards`) dan tulisan landing (`site_content`) dibaca landing dan aplikasi dari database yang sama. Bawaannya di `src/lib/content.ts`.
+- Setiap perubahan isi yang tampil di landing diikuti `refreshLanding()`.
+- Editor menyimpan otomatis lewat `useAutosave`.
+- `profiles`, `redemptions`, dan `point_transactions` tidak terhubung langsung, jadi profil diambil dengan query terpisah.
