@@ -55,7 +55,7 @@ export function RewardPath({ points, rewards }: { points: number; rewards: Rewar
                   <RewardImage reward={r} size={40} />
                 </span>
               </span>
-              <b className="px-0.5 text-[12px] sm:text-sm leading-tight line-clamp-2">{r.name.replace(/^Free Program |^Free |( Merchandise| Mr\.BOB Kampung Inggris| Mr\.BOB)$/g, "")}</b>
+              <b className="px-0.5 text-[12px] sm:text-sm leading-tight line-clamp-3">{r.name.replace(/^Free Program |^Free |( Merchandise| Mr\.BOB Kampung Inggris| Mr\.BOB)$/g, "")}</b>
               <span className="text-[12px] sm:text-sm font-semibold text-text-secondary">{formatPoints(r.requiredPoin)}</span>
             </li>
           );

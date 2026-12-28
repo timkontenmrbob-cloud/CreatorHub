@@ -109,7 +109,7 @@ export const OFFICIAL_REWARDS: Reward[] = [
   },
   {
     id: "reward-4",
-    name: "Free Program Kelas Satuan 2 Minggu",
+    name: "Free Program Kelas Satuan 2 Minggu Non Camp",
     requiredPoin: 100,
     category: "Program Kelas",
     rewardType: "class_program",
@@ -132,7 +132,7 @@ export const OFFICIAL_REWARDS: Reward[] = [
   },
   {
     id: "reward-6",
-    name: "Free Program Kelas Satuan 1 Bulan",
+    name: "Free Program Kelas Satuan 1 Bulan Non Camp",
     requiredPoin: 500,
     category: "Program Kelas",
     rewardType: "class_program",
