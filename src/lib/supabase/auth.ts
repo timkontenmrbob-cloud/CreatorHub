@@ -135,32 +135,16 @@ export function isSafeLocalRedirect(path: string | null | undefined): path is st
   return Boolean(path?.startsWith("/") && !path.startsWith("//") && !path.includes("\\"));
 }
 
-/** Sign in using Google OAuth via Supabase. */
-export async function signInWithGoogle(redirectTo?: string): Promise<void> {
+/**
+ * Masuk dengan tanda pengenal dari tombol Google di halaman kita sendiri.
+ * Dengan cara ini Google menampilkan alamat website kita, bukan alamat Supabase.
+ */
+export async function signInWithGoogleToken(token: string, nonce: string): Promise<void> {
   const supabase = createClient();
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const callbackUrl = new URL("/auth/callback", origin);
-  if (isSafeLocalRedirect(redirectTo) && redirectTo !== "/complete-profile") {
-    callbackUrl.searchParams.set("next", redirectTo);
-  }
-
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: callbackUrl.toString(),
-      queryParams: {
-        access_type: "offline",
-        prompt: "select_account",
-      },
-    },
-  });
-
+  const { error } = await supabase.auth.signInWithIdToken({ provider: "google", token, nonce });
   if (error) {
-    throw new Error(mapSupabaseError(error));
-  }
-
-  if (data?.url && typeof window !== "undefined") {
-    window.location.href = data.url;
+    console.error("Google sign-in failed:", error.message);
+    throw new Error("Belum bisa masuk dengan Google. Coba lagi.");
   }
 }
 

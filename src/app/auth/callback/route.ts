@@ -81,7 +81,9 @@ export async function GET(request: NextRequest) {
   }
 
   // Password reset: go straight to the new-password form
-  if (otpType === "recovery") {
+  // Template email bawaan membawa code, dan jenisnya dibaca dari hasil penukarannya.
+  const jenis = "redirectType" in sessionData ? sessionData.redirectType : null;
+  if (otpType === "recovery" || jenis === "recovery") {
     return NextResponse.redirect(new URL("/reset-password", effectiveOrigin));
   }
 

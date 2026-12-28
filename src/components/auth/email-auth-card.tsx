@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
 import { AuthCard } from "@/components/auth/auth-card";
+import { GoogleButton } from "@/components/auth/google-button";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -140,6 +141,14 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
 
   return (
     <AuthCard title={TITLES[mode]}>
+      {mode !== "forgot" && isConfigured && (
+        <>
+          <GoogleButton onError={setError} />
+          <div className="flex items-center gap-3 text-sm font-semibold text-text-secondary before:flex-1 before:h-px before:bg-border-subtle after:flex-1 after:h-px after:bg-border-subtle">
+            atau pakai email
+          </div>
+        </>
+      )}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {mode === "register" && (
           <Input label="Nama" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Masukkan nama" required />

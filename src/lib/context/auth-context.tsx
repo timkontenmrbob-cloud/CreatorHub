@@ -9,7 +9,6 @@ import {
   loginUser,
   logoutUser,
   registerCreator,
-  signInWithGoogle,
   completeCreatorProfile,
   RegisterInput,
   CompleteProfileInput,
@@ -25,7 +24,6 @@ interface AuthContextType {
   isConfigured: boolean;
   error: string | null;
   login: (email: string, pass: string) => Promise<void>;
-  signInWithGoogle: (redirectTo?: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<{ user: UserProfile; needsEmailConfirmation: boolean }>;
   completeProfile: (input: CompleteProfileInput) => Promise<UserProfile>;
   logout: () => Promise<void>;
@@ -41,7 +39,6 @@ const AuthContext = createContext<AuthContextType>({
   isConfigured: false,
   error: null,
   login: async () => {},
-  signInWithGoogle: async () => {},
   register: async () => ({ user: {} as UserProfile, needsEmailConfirmation: false }),
   completeProfile: async () => ({} as UserProfile),
   logout: async () => {},
@@ -148,17 +145,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const handleSignInWithGoogle = async (redirectTo?: string) => {
-    setError(null);
-    try {
-      await signInWithGoogle(redirectTo);
-    } catch (err: unknown) {
-      const errorObj = err as Error;
-      setError(errorObj.message);
-      throw errorObj;
-    }
-  };
-
   const completeProfile = async (input: CompleteProfileInput): Promise<UserProfile> => {
     if (!supabaseUser) {
       throw new Error("Sesi pengguna tidak ditemukan. Silakan login kembali.");
@@ -226,7 +212,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isConfigured,
         error,
         login,
-        signInWithGoogle: handleSignInWithGoogle,
         register,
         completeProfile,
         logout,
