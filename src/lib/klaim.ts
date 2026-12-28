@@ -1,5 +1,6 @@
 import { nomorWA } from "./content";
-import type { Reward, RewardType } from "./types/reward";
+import { bacaProgram, tulisProgram } from "./program";
+import type { Redemption, Reward, RewardType } from "./types/reward";
 
 export type CaraTerima = "ambil" | "kirim";
 
@@ -71,27 +72,39 @@ export const kodeTiket = (idPenukaran: string) => `BOB-${idPenukaran.replace(/-/
 export interface Jadwal {
   /** YYYY-MM-DD, atau kosong. */
   tanggal: string;
+  /** Nama program untuk kelas satuan, atau kosong. */
+  program: string;
   catatan: string;
 }
 
-/** Tanggal masuk kelas disimpan di baris pertama `fulfillment_notes`, catatan admin di bawahnya. */
-export const tulisJadwal = (j: Jadwal) => [j.tanggal && `Masuk ${j.tanggal}`, j.catatan.trim()].filter(Boolean).join("\n");
+/** Periode masuk dan program disimpan di baris pertama `fulfillment_notes`, catatan admin di bawahnya. */
+export const tulisJadwal = (j: Jadwal) =>
+  [j.tanggal && `Masuk ${j.tanggal}`, j.program && tulisProgram(j.program), j.catatan.trim()].filter(Boolean).join("\n");
 
 export function bacaJadwal(teks?: string | null): Jadwal {
-  const cocok = (teks ?? "").match(/^Masuk (\d{4}-\d{2}-\d{2})(?:\n|$)/);
-  return { tanggal: cocok?.[1] ?? "", catatan: (teks ?? "").slice(cocok?.[0].length ?? 0) };
+  const baris = (teks ?? "").split("\n");
+  const tanggal = baris[0].match(/^Masuk (\d{4}-\d{2}-\d{2})$/)?.[1] ?? "";
+  if (tanggal) baris.shift();
+  const program = bacaProgram(baris[0]);
+  if (program) baris.shift();
+  return { tanggal, program, catatan: baris.join("\n") };
 }
+
+/** Program yang sudah ditetapkan admin, atau yang dipilih kreator saat menukar (disimpan di `shipping_address`). */
+export const programTiket = (r: Pick<Redemption, "fulfillmentNotes" | "shippingAddress">) =>
+  bacaJadwal(r.fulfillmentNotes).program || bacaProgram(r.shippingAddress);
 
 export const tanggalPanjang = (tanggal: string) =>
   new Date(`${tanggal}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-export function linkTiket(whatsapp: string, r: { id: string; nama: string; hadiah: string; jenis?: RewardType; periode?: string }): string {
+export function linkTiket(whatsapp: string, r: { id: string; nama: string; hadiah: string; jenis?: RewardType; periode?: string; program?: string }): string {
   const voucher = r.jenis === "voucher";
   const pesan = [
     voucher ? "Halo, saya mau pakai voucher dari Creator Hub." : "Halo, saya mau atur jadwal kelas dari Creator Hub.",
     "",
     `Nama: ${r.nama}`,
-    `${voucher ? "Voucher" : "Program"}: ${r.hadiah}`,
+    `${voucher ? "Voucher" : "Hadiah"}: ${r.hadiah}`,
+    ...(r.program ? [`Program: ${r.program}`] : []),
     ...(r.periode ? [`Periode: ${tanggalPanjang(r.periode)}`] : []),
     `Kode ${voucher ? "voucher" : "tiket"}: ${kodeTiket(r.id)}`,
   ].join("\n");

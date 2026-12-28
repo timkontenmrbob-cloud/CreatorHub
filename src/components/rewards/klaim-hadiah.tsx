@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { DaftarProgram } from "@/components/rewards/daftar-program";
+import { PilihProgram } from "@/components/rewards/pilih-program";
 import { PilihWilayah } from "@/components/rewards/pilih-wilayah";
 import { ProductPhoto } from "@/components/rewards/product-photo";
 import { AreaTeks } from "@/components/ui/area-teks";
@@ -13,13 +15,14 @@ import { Notice } from "@/components/ui/notice";
 import { DEFAULT_CONTENT } from "@/lib/content";
 import { useAuth } from "@/lib/context/auth-context";
 import { LABEL_CARA, UKURAN_KAOS, nomorWASah, pakaiUkuran, tulisAlamat, tulisPengiriman, type CaraTerima, type Wilayah } from "@/lib/klaim";
-import { fetchSiteContent } from "@/lib/supabase/editor";
+import { kelasSatuan, tulisProgram } from "@/lib/program";
+import { fetchProgramTutup, fetchSiteContent } from "@/lib/supabase/editor";
 import { redeemReward, type RedeemRewardResult } from "@/lib/supabase/rewards";
 import type { Reward } from "@/lib/types/reward";
 import { formatPoints } from "@/lib/utils";
 
-type Langkah = "rincian" | "data" | "wilayah" | "yakin";
-type Salah = Partial<Record<"ukuran" | "cara" | "nama" | "wa" | "wilayah" | "kodePos" | "jalan", string>>;
+type Langkah = "rincian" | "program" | "data" | "wilayah" | "yakin";
+type Salah = Partial<Record<"ukuran" | "program" | "cara" | "nama" | "wa" | "wilayah" | "kodePos" | "jalan", string>>;
 
 const CARA: { id: CaraTerima; ikon: string }[] = [
   { id: "ambil", ikon: "house" },
@@ -44,6 +47,8 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
   const { user } = useAuth();
   const [langkah, setLangkah] = useState<Langkah>("rincian");
   const [ukuran, setUkuran] = useState("");
+  const [program, setProgram] = useState("");
+  const [programTutup, setProgramTutup] = useState<string[]>([]);
   const [cara, setCara] = useState<CaraTerima | null>(null);
   // null = belum disentuh, jadi mengikuti profil.
   const [namaIsi, setNama] = useState<string | null>(null);
@@ -62,9 +67,11 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
   const wa = waIsi ?? user?.phoneNumber ?? "";
   const barang = reward?.rewardType === "merchandise";
   const berukuran = !!reward && pakaiUkuran(reward);
+  const satuan = reward?.rewardType === "class_program" && kelasSatuan(reward.name);
   const alamat = wilayah ? tulisAlamat({ ...wilayah, jalan, patokan, kodePos }) : "";
 
   useEffect(() => {
+    fetchProgramTutup().then(setProgramTutup).catch(() => {});
     fetchSiteContent()
       .then((c) => c.kontak.alamat && setKantor(c.kontak.alamat))
       .catch(() => {});
@@ -79,6 +86,7 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
   const tutup = () => {
     setLangkah("rincian");
     setUkuran("");
+    setProgram("");
     setSalah({});
     setGagal("");
     onClose();
@@ -87,6 +95,7 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
   const mundur = () => {
     if (sibuk) return;
     if (langkah === "wilayah") setLangkah("data");
+    else if (langkah === "program") setLangkah("rincian");
     else if (langkah === "yakin") setLangkah(barang ? "data" : "rincian");
     else tutup();
   };
@@ -104,7 +113,7 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
   const dariRincian = () =>
     barang
       ? cek({ ukuran: berukuran && !ukuran ? "Pilih ukurannya." : undefined, cara: cara ? undefined : "Pilih salah satu." }, "data")
-      : cek({}, "yakin");
+      : cek({ program: satuan && !program ? "Pilih programnya." : undefined }, "yakin");
 
   const dariData = () =>
     cek(
@@ -129,7 +138,7 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
         creatorId: user.uid,
         rewardId: reward.id,
         recipientName: nama.trim() || undefined,
-        shippingAddress: barang && cara ? tulisPengiriman(cara, berukuran ? ukuran : "", alamat) : undefined,
+        shippingAddress: barang && cara ? tulisPengiriman(cara, berukuran ? ukuran : "", alamat) : satuan ? tulisProgram(program) : undefined,
         contactWhatsapp: wa.trim() || undefined,
         idempotencyKey: `redeem_${user.uid}_${reward.id}_${Date.now()}`,
       });
@@ -144,6 +153,7 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
 
   const judul: Record<Langkah, string> = {
     rincian: " ",
+    program: "Keterangan program",
     data: cara === "ambil" ? LABEL_CARA.ambil : "Kirim ke mana?",
     wilayah: "Pilih wilayah",
     yakin: "Tukar sekarang?",
@@ -156,7 +166,7 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
           {langkah === "rincian" && (
             <>
               <div className="flex flex-col items-center text-center gap-3 -mt-8">
-                <ProductPhoto reward={reward} className={barang ? "max-w-[168px] rounded-[24px]" : "max-w-[240px] rounded-[24px]"} />
+                <ProductPhoto reward={reward} className={barang ? "max-w-[168px] rounded-[24px]" : satuan ? "max-w-[140px] rounded-[24px]" : "max-w-[240px] rounded-[24px]"} />
                 <h2 className="text-2xl leading-tight font-extrabold tracking-tight">{reward.name}</h2>
                 <span className="text-2xl font-extrabold text-harga">{formatPoints(reward.requiredPoin)} poin</span>
               </div>
@@ -217,6 +227,20 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
                       </div>
                       <Kurang>{salah.cara}</Kurang>
                       {cara === "kirim" && <p className="text-sm text-text-secondary">Ongkir ditanggung penerima.</p>}
+                    </div>
+                  )}
+                  {satuan && (
+                    <div>
+                      <PilihProgram
+                        value={program}
+                        tutup={programTutup}
+                        onChange={(p) => {
+                          setProgram(p);
+                          benar("program");
+                        }}
+                        onLihat={() => setLangkah("program")}
+                      />
+                      <Kurang>{salah.program}</Kurang>
                     </div>
                   )}
                   <Button size="lg" onClick={dariRincian}>
@@ -324,6 +348,17 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
             </>
           )}
 
+          {langkah === "program" && (
+            <DaftarProgram
+              tutup={programTutup}
+              onPilih={(p) => {
+                setProgram(p);
+                benar("program");
+                setLangkah("rincian");
+              }}
+            />
+          )}
+
           {langkah === "wilayah" && (
             <PilihWilayah
               onPilih={(w, kode) => {
@@ -342,6 +377,7 @@ export function KlaimHadiah({ reward, poin, onClose, onBerhasil }: Props) {
                   [reward.name, `${formatPoints(reward.requiredPoin)} poin`],
                   ["Sisa poin", formatPoints(poin - reward.requiredPoin)],
                   ...(berukuran ? [["Ukuran", ukuran]] : []),
+                  ...(satuan ? [["Program", program]] : []),
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-4 py-2.5">
                     <dt>{k}</dt>

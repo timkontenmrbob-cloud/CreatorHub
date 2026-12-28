@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ExternalLink, Search } from "lucide-react";
+import { ProgramSatuan } from "@/components/admin/program-satuan";
+import { PilihProgram } from "@/components/rewards/pilih-program";
+import { kelasSatuan } from "@/lib/program";
 import { PeriodeKelas } from "@/components/admin/periode-kelas";
 import { RewardImage } from "@/components/rewards/reward-image";
 import { AreaTeks } from "@/components/ui/area-teks";
@@ -16,9 +19,9 @@ import { Pilih } from "@/components/ui/pilih";
 import { PageTitle } from "@/components/ui/page-title";
 import { useAuth } from "@/lib/context/auth-context";
 import { nomorWA } from "@/lib/content";
-import { LABEL_CARA, bacaJadwal, bacaPengiriman, berupaTiket, kodeTiket, tanggalPanjang, tulisJadwal } from "@/lib/klaim";
+import { LABEL_CARA, bacaJadwal, bacaPengiriman, berupaTiket, kodeTiket, programTiket, tanggalPanjang, tulisJadwal } from "@/lib/klaim";
 import { daftarPeriode, sudahPenuh, type PeriodePenuh } from "@/lib/periode";
-import { fetchPeriodePenuh } from "@/lib/supabase/editor";
+import { fetchPeriodePenuh, fetchProgramTutup } from "@/lib/supabase/editor";
 import { fetchAdminRedemptions, processAdminRedemption } from "@/lib/supabase/rewards";
 import type { Redemption, RedemptionStatus } from "@/lib/types/reward";
 import { formatPoints, formatShortDateWIB } from "@/lib/utils";
@@ -69,6 +72,9 @@ export default function AdminRedemptionsPage() {
   const [catatan, setCatatan] = useState("");
   const [tanggal, setTanggal] = useState("");
   const [penuh, setPenuh] = useState<PeriodePenuh>({});
+  const [program, setProgram] = useState("");
+  const [programTutup, setProgramTutup] = useState<string[]>([]);
+  const [aturProgram, setAturProgram] = useState(false);
   const [aturPeriode, setAturPeriode] = useState(false);
   const [cari, setCari] = useState("");
   const [menolak, setMenolak] = useState(false);
@@ -88,13 +94,15 @@ export default function AdminRedemptionsPage() {
 
   useEffect(() => {
     void muat();
+    fetchProgramTutup().then(setProgramTutup).catch(() => {});
     fetchPeriodePenuh().then(setPenuh).catch(() => {});
   }, [muat]);
 
   const buka = (r: Redemption) => {
     setDibuka(r);
-    const jadwal = r.rewardType === "class_program" ? bacaJadwal(r.fulfillmentNotes) : { tanggal: "", catatan: r.fulfillmentNotes || "" };
+    const jadwal = r.rewardType === "class_program" ? bacaJadwal(r.fulfillmentNotes) : { tanggal: "", program: "", catatan: r.fulfillmentNotes || "" };
     setTanggal(jadwal.tanggal);
+    setProgram(r.rewardType === "class_program" && kelasSatuan(r.rewardNameSnapshot) ? programTiket(r) : "");
     setCatatan(jadwal.catatan);
     setAlasan("");
     setMenolak(false);
@@ -102,11 +110,13 @@ export default function AdminRedemptionsPage() {
   };
 
   const kelas = dibuka?.rewardType === "class_program";
+  const satuan = kelas && kelasSatuan(dibuka.rewardNameSnapshot);
   const voucher = dibuka?.rewardType === "voucher";
 
   const kerjakan = async (action: "processing" | "ready" | "completed" | "reject") => {
     if (!dibuka || !user) return;
     if (action === "reject" && !alasan.trim()) return setGagal("Tulis alasannya, supaya kreator tahu.");
+    if (satuan && action !== "reject" && !program) return setGagal("Pilih programnya dulu.");
     if (kelas && action === "ready" && !tanggal) return setGagal("Pilih periodenya dulu.");
     setSibuk(true);
     setGagal(null);
@@ -121,7 +131,7 @@ export default function AdminRedemptionsPage() {
         redemptionId: dibuka.id,
         adminId: user.uid,
         action,
-        fulfillmentNotes: (kelas ? tulisJadwal({ tanggal, catatan }) : catatan.trim()) || undefined,
+        fulfillmentNotes: (kelas ? tulisJadwal({ tanggal, program, catatan }) : catatan.trim()) || undefined,
         rejectionReason: action === "reject" ? alasan.trim() : undefined,
       });
       setPesan(
@@ -154,13 +164,19 @@ export default function AdminRedemptionsPage() {
     <div className="flex flex-col gap-4 lg:gap-5">
       <PageTitle
         action={
-          <Button variant="outline" onClick={() => setAturPeriode(true)}>
-            Periode kelas
-          </Button>
+          <div className="flex gap-2.5">
+            <Button variant="outline" onClick={() => setAturPeriode(true)}>
+              Periode kelas
+            </Button>
+            <Button variant="outline" onClick={() => setAturProgram(true)}>
+              Program satuan
+            </Button>
+          </div>
         }
       >
         Permintaan hadiah
       </PageTitle>
+      <ProgramSatuan isOpen={aturProgram} onClose={() => setAturProgram(false)} tutup={programTutup} onUbah={setProgramTutup} />
       <PeriodeKelas isOpen={aturPeriode} onClose={() => setAturPeriode(false)} penuh={penuh} onUbah={setPenuh} penukaran={semua} />
       {pesan && (
         <Notice type="success" onClose={() => setPesan(null)}>
@@ -227,6 +243,7 @@ export default function AdminRedemptionsPage() {
                 ["Kreator", dibuka.creatorName],
                 ["Poin", formatPoints(dibuka.requiredPointsSnapshot)],
                 [kelas || voucher ? "Atas nama" : "Penerima", dibuka.recipientName],
+                ["Program", !lanjut ? program : null],
                 ["Masuk kelas", !lanjut && tanggal ? tanggalPanjang(tanggal) : null],
                 ["Ukuran", kirim?.ukuran],
                 ["Cara terima", kirim && LABEL_CARA[kirim.cara]],
@@ -274,6 +291,7 @@ export default function AdminRedemptionsPage() {
               </>
             ) : (
               <>
+                {satuan && <PilihProgram value={program} onChange={setProgram} tutup={programTutup} />}
                 {kelas && (
                   <Pilih
                     label="Periode masuk"

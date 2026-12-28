@@ -146,6 +146,28 @@ export async function tandaiPeriode(tanggal: string, program: string[], penuh: b
   return semua;
 }
 
+// ---------------------------------------------------------------- program kelas satuan
+
+const PROGRAM_ID = "program_satuan";
+
+/** Id program yang tidak dibuka untuk kelas satuan. Program baru otomatis terbuka. */
+export async function fetchProgramTutup(): Promise<string[]> {
+  const { data, error } = await createClient().from("site_content").select("content").eq("id", PROGRAM_ID).maybeSingle();
+  if (error) lempar(error, "Daftar program belum bisa dibuka. Coba lagi.");
+  const tutup = (data?.content as { tutup?: unknown } | null)?.tutup;
+  return Array.isArray(tutup) ? tutup.filter((x): x is string => typeof x === "string") : [];
+}
+
+export async function bukaProgram(id: string, buka: boolean): Promise<string[]> {
+  const sisa = (await fetchProgramTutup()).filter((x) => x !== id);
+  const tutup = buka ? sisa : [...sisa, id];
+  const { error } = await createClient()
+    .from("site_content")
+    .upsert({ id: PROGRAM_ID, content: { tutup }, updated_at: new Date().toISOString() });
+  if (error) lempar(error, "Belum tersimpan. Coba lagi.");
+  return tutup;
+}
+
 // ---------------------------------------------------------------- kreator
 
 export async function updateCreator(

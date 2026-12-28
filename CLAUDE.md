@@ -26,3 +26,4 @@
 - Voucher langsung bisa dipakai begitu ditukar (tampil sebagai "Siap"), admin hanya menandai sudah dipakai.
 - Dashboard memakai tulisan "Creator Hub", bukan logo. Ikon kirim video memakai HP (`mobile_phone`), bukan kamera.
 - Periode kelas tiap 2 minggu, selalu Senin, dihitung dari 28 Desember 2026 (`src/lib/periode.ts`). Periode penuh ditandai admin per program, disimpan di `site_content` id `periode_kelas`.
+- Kelas Satuan: kreator memilih satu program dari `src/lib/program.ts`. Program yang tidak dibuka diatur admin, disimpan di `site_content` id `program_satuan`.

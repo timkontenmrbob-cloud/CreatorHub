@@ -2,16 +2,33 @@
 
 import { useState } from "react";
 import { Pilih } from "@/components/ui/pilih";
+import { Dialog } from "@/components/ui/dialog";
+import { DaftarProgram } from "@/components/rewards/daftar-program";
+import { PilihProgram } from "@/components/rewards/pilih-program";
 import { I3 } from "@/components/ui/i3";
-import { bacaJadwal, kodeTiket, linkTiket, tanggalPanjang } from "@/lib/klaim";
+import { bacaJadwal, kodeTiket, linkTiket, programTiket, tanggalPanjang } from "@/lib/klaim";
 import { daftarPeriode, sudahPenuh, type PeriodePenuh } from "@/lib/periode";
+import { kelasSatuan } from "@/lib/program";
 import type { Redemption } from "@/lib/types/reward";
 
 /** Tiket kelas atau voucher milik kreator. Hilang setelah dipakai atau penukarannya ditolak. */
-export function TiketHadiah({ red, nama, whatsapp, penuh }: { red: Redemption; nama: string; whatsapp: string; penuh: PeriodePenuh }) {
+interface Props {
+  red: Redemption;
+  nama: string;
+  whatsapp: string;
+  penuh: PeriodePenuh;
+  programTutup: string[];
+}
+
+export function TiketHadiah({ red, nama, whatsapp, penuh, programTutup }: Props) {
   const [pilihan, setPilihan] = useState("");
+  const [programPilihan, setProgramPilihan] = useState("");
+  const [lihatProgram, setLihatProgram] = useState(false);
   const { tanggal, catatan } = bacaJadwal(red.fulfillmentNotes);
   const voucher = red.rewardType === "voucher";
+  const satuan = !voucher && kelasSatuan(red.rewardNameSnapshot);
+  const program = satuan ? programTiket(red) : "";
+  const programDiminta = programPilihan || program;
   const periode = daftarPeriode();
   // Kalau yang dipilih ternyata penuh, pindah ke periode terdekat yang masih buka.
   const buka = periode.filter((t) => !sudahPenuh(penuh, t, red.rewardId));
@@ -19,6 +36,7 @@ export function TiketHadiah({ red, nama, whatsapp, penuh }: { red: Redemption; n
   const baris = [
     [voucher ? "Kode voucher" : "Kode tiket", kodeTiket(red.id)],
     ["Atas nama", nama],
+    ...(satuan ? [["Program", program || "Belum dipilih"]] : []),
     ...(voucher ? [] : [["Masuk kelas", tanggal ? tanggalPanjang(tanggal) : "Belum dijadwalkan"]]),
   ];
   return (
@@ -27,7 +45,7 @@ export function TiketHadiah({ red, nama, whatsapp, penuh }: { red: Redemption; n
         <I3 name={voucher ? "ticket" : "graduation_cap"} size={64} />
         <h2 className="flex-1 min-w-0 text-lg sm:text-xl leading-tight font-extrabold">{red.rewardNameSnapshot}</h2>
       </div>
-      <dl className="grid sm:grid-cols-3 gap-x-6 gap-y-3 border-t-2 border-dashed border-aksen/40 pt-4">
+      <dl className="grid sm:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-3 border-t-2 border-dashed border-aksen/40 pt-4">
         {baris.map(([k, v]) => (
           <div key={k} className="min-w-0">
             <dt className="text-sm text-text-secondary">{k}</dt>
@@ -37,6 +55,9 @@ export function TiketHadiah({ red, nama, whatsapp, penuh }: { red: Redemption; n
       </dl>
       {catatan && <p className="whitespace-pre-line break-words">{catatan}</p>}
       <p className="text-sm text-text-secondary">Tidak bisa dipindahkan ke orang lain.</p>
+      {satuan && (
+        <PilihProgram className="sm:max-w-sm -mb-2" value={programDiminta} tutup={programTutup} onChange={setProgramPilihan} onLihat={() => setLihatProgram(true)} />
+      )}
       {!voucher && (
         <Pilih
           label={tanggal ? "Pindah ke periode" : "Mau masuk periode"}
@@ -49,13 +70,22 @@ export function TiketHadiah({ red, nama, whatsapp, penuh }: { red: Redemption; n
         />
       )}
       <a
-        href={linkTiket(whatsapp, { id: red.id, nama, hadiah: red.rewardNameSnapshot, jenis: red.rewardType, periode: voucher ? undefined : diminta })}
+        href={linkTiket(whatsapp, { id: red.id, nama, hadiah: red.rewardNameSnapshot, jenis: red.rewardType, periode: voucher ? undefined : diminta, program: programDiminta })}
         target="_blank"
         rel="noopener noreferrer"
         className="tekan self-stretch sm:self-start inline-flex items-center justify-center min-h-13 px-6 rounded-[14px] bg-card-surface border border-border-subtle hover:border-aksen font-bold"
       >
         {voucher ? "Pakai lewat WA" : tanggal ? "Ubah jadwal lewat WA" : "Atur jadwal lewat WA"}
       </a>
+      <Dialog isOpen={lihatProgram} onClose={() => setLihatProgram(false)} title="Keterangan program" className="max-w-md max-h-[90dvh] overflow-y-auto">
+        <DaftarProgram
+          tutup={programTutup}
+          onPilih={(p) => {
+            setProgramPilihan(p);
+            setLihatProgram(false);
+          }}
+        />
+      </Dialog>
     </div>
   );
 }
