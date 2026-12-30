@@ -10,7 +10,7 @@ interface Pesan {
   status?: "mengetik" | "baru";
 }
 
-const JUMLAH_PILIHAN = 4;
+const PER_HALAMAN = 4;
 
 /** Tanya jawab bergaya WhatsApp. Isinya diambil dari daftar pertanyaan yang sama dengan bagian FAQ. */
 export function Chat({ faq }: { faq: SiteContent["faq"] }) {
@@ -18,9 +18,11 @@ export function Chat({ faq }: { faq: SiteContent["faq"] }) {
     { siapa: "kami", teks: "Halo! Mau tanya apa sebelum ikut?" },
     ...(faq[0] ? ([{ siapa: "aku", teks: faq[0].tanya }, { siapa: "kami", teks: faq[0].jawab }] as Pesan[]) : []),
   ]);
-  const [pilihan, setPilihan] = useState<number[]>(() => faq.map((_, i) => i).slice(1, JUMLAH_PILIHAN + 1));
+  // Pertanyaan pertama sudah terjawab di awal. Sisanya dibagi per halaman dan tidak pernah berganti sendiri saat diklik.
+  const sisa = faq.slice(1);
+  const halaman = Array.from({ length: Math.ceil(sisa.length / PER_HALAMAN) }, (_, i) => sisa.slice(i * PER_HALAMAN, (i + 1) * PER_HALAMAN));
+  const [aktif, setAktif] = useState(0);
   const [sibuk, setSibuk] = useState(false);
-  const berikut = useRef(JUMLAH_PILIHAN + 1);
   const waktu = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
@@ -28,20 +30,12 @@ export function Chat({ faq }: { faq: SiteContent["faq"] }) {
     return () => daftar.forEach(clearTimeout);
   }, []);
 
-  const tanyakan = (posisi: number) => {
+  const tanyakan = ({ tanya, jawab }: SiteContent["faq"][number]) => {
     if (sibuk) return;
-    const { tanya, jawab } = faq[pilihan[posisi]];
     const nanti = (f: () => void, ms: number) => waktu.current.push(setTimeout(f, ms));
 
     setSibuk(true);
     setLog((l) => [...l, { siapa: "aku", teks: tanya }]);
-    if (faq.length > pilihan.length) {
-      // Pertanyaan yang sudah dijawab diganti pertanyaan berikutnya.
-      let calon = berikut.current % faq.length;
-      while (pilihan.includes(calon)) calon = (calon + 1) % faq.length;
-      berikut.current = calon + 1;
-      setPilihan((p) => p.map((x, i) => (i === posisi ? calon : x)));
-    }
     nanti(() => setLog((l) => [...l, { siapa: "kami", teks: "", status: "mengetik" }]), 650);
     nanti(() => {
       setLog((l) => l.map((p) => (p.status === "mengetik" ? { siapa: "kami", teks: jawab, status: "baru" } : p)));
@@ -84,12 +78,21 @@ export function Chat({ faq }: { faq: SiteContent["faq"] }) {
         </div>
       </div>
       <div className="tanya" role="group" aria-label="Pilih pertanyaan">
-        {pilihan.map((nomor, posisi) => (
-          <button key={posisi} type="button" disabled={sibuk} onClick={() => tanyakan(posisi)}>
-            {faq[nomor].tanya}
-          </button>
+        {halaman.map((isi, h) => (
+          <div key={h} className={h === aktif ? undefined : "simpan"}>
+            {isi.map((f, i) => (
+              <button key={i} type="button" disabled={sibuk} onClick={() => tanyakan(f)}>
+                {f.tanya}
+              </button>
+            ))}
+          </div>
         ))}
       </div>
+      {halaman.length > 1 && (
+        <button type="button" className="lain" onClick={() => setAktif((a) => (a + 1) % halaman.length)}>
+          Pertanyaan lain
+        </button>
+      )}
     </div>
   );
 }

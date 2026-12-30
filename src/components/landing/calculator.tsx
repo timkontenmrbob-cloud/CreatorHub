@@ -60,7 +60,14 @@ export function Calculator({ rewards }: { rewards: Reward[] }) {
               <>
                 <b className="text-lg">{terbaik ? "Bisa ditukar dengan" : "Hadiah terdekat"}</b>
                 <RewardImage reward={tampil} size={104} />
-                <h3 className="text-[22px] leading-tight font-bold">{tampil.name}</h3>
+                <div className="nama-hadiah text-[22px] leading-tight font-bold">
+                  <h3>{tampil.name}</h3>
+                  {rewards.map((r) => (
+                    <span key={r.id} className="simpan" aria-hidden>
+                      {r.name}
+                    </span>
+                  ))}
+                </div>
                 <span className="text-text-secondary">Butuh {formatPoints(tampil.requiredPoin)} Poin</span>
               </>
             )}

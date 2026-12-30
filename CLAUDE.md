@@ -7,6 +7,7 @@
 - Di HP: tidak ada tabel atau tab yang digeser ke samping (kecuali galeri video dan panggung hadiah di landing), statistik satu baris, tombol minimal 44px, isian 16px.
 - Ikon 3D dari `public/icons` lewat `<I3>`. Ikon garis (lucide) hanya untuk tindakan kecil.
 - Kalimat pendek, bahasa Indonesia santai. SELALU hapus keterangan yang tidak penting ("Klik tombol di bawah", "Satu klik lagi", "Kalau kamu tidak mendaftar, abaikan", "Dikirim ke ...") di halaman website. Judul dan tombol harus cukup jelas sendiri. Yang tetap ditulis hanya biaya, batas waktu, dan hal yang tidak bisa dibatalkan. Email beda: tetap pakai keterangan singkat yang jelas (kenapa email ini datang, apa yang terjadi kalau diabaikan). Jangan pakai titik tengah sebagai pemisah.
+- Kunci layout: isi yang berganti (nama hadiah, pertanyaan, angka) tidak boleh menggeser atau mengubah ukuran yang lain. Sediakan tempat setinggi isi terpanjang, misalnya dengan menumpuk semua isinya di satu sel grid (`.nama-hadiah`, `.tanya`). Tombol tidak boleh berganti tulisan sendiri saat diklik.
 - Jangan pakai `alert`, `confirm`, `<select>`, tanggal bawaan browser, atau atribut `title`. Pakai `Dialog`, `TombolHapus`, `Pilih`, `Tanggal`.
 - Pesan gagal bilang apa yang harus dilakukan, tanpa istilah teknis.
 - Jangan mengarang testimoni, angka, atau aktivitas pengguna.
@@ -30,3 +31,8 @@
 - Jenjang program satuan: Speaking dan yang berdiri sendiri (Career Clinic, Writing, Gogo Talk) bebas. Grammar, Pronunciation, Vocabulary, Listening, Translation mulai dari level paling atas, level berikutnya terbuka setelah yang sebelumnya selesai (`syaratProgram`). Admin boleh memilih level mana pun.
 - Ikon poin (`coin`) adalah koin emas berhuruf B.
 - Dropdown program hanya berisi yang bisa diambil dan tidak dikelompokkan. Pengelompokan per bidang hanya di keterangan program.
+
+# Persetujuan ketentuan
+
+- Isinya di `src/lib/ketentuan.ts`. Setiap isinya berubah, ganti `VERSI_KETENTUAN`.
+- Pop up muncul saat menekan Daftar. Akun baru lewat Google menyetujuinya saat melengkapi profil. Waktu dan versinya disimpan di `user_metadata` (`terms_accepted_at`, `terms_version`).

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
 import { AuthCard } from "@/components/auth/auth-card";
 import { GoogleButton } from "@/components/auth/google-button";
+import { KetentuanDialog } from "@/components/auth/ketentuan-dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,6 +47,7 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [resent, setResent] = useState(false);
+  const [ketentuan, setKetentuan] = useState(false);
 
   const displayError = error || errorParam;
 
@@ -63,7 +65,7 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
     return () => clearTimeout(t);
   }, [cooldown]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -84,6 +86,11 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
       return;
     }
 
+    if (mode === "register") setKetentuan(true);
+    else kirim();
+  };
+
+  const kirim = async () => {
     setSubmitting(true);
     try {
       if (mode === "login") {
@@ -103,6 +110,7 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
       setError(err instanceof Error ? err.message : "Terjadi kesalahan. Coba lagi.");
     } finally {
       setSubmitting(false);
+      setKetentuan(false);
     }
   };
 
@@ -195,6 +203,7 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
           <GoogleButton onError={setError} />
         </>
       )}
+      <KetentuanDialog isOpen={ketentuan} onClose={() => setKetentuan(false)} onSetuju={kirim} memproses={submitting} />
     </AuthCard>
   );
 }

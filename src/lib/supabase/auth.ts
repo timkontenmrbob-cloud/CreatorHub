@@ -1,3 +1,4 @@
+import { catatanSetuju } from "../ketentuan";
 import { createClient } from "./client";
 import { UserProfile, UserRole } from "../types/user";
 import { Database } from "../types/database";
@@ -69,6 +70,8 @@ export async function registerCreator(input: RegisterInput): Promise<{
         tiktok_username: cleanTiktok,
         instagram_username: cleanInstagram,
         whatsapp_number: cleanPhone,
+        // Formulir daftar hanya bisa dikirim lewat tombol "Saya setuju".
+        ...catatanSetuju(),
       },
     },
   });
@@ -149,6 +152,12 @@ export async function signInWithGoogleToken(token: string, nonce: string): Promi
 }
 
 /** Resend the sign-up confirmation email. */
+/** Untuk akun baru lewat Google, yang tidak melewati formulir daftar. */
+export async function setujuiKetentuan(): Promise<void> {
+  const { error } = await createClient().auth.updateUser({ data: catatanSetuju() });
+  if (error) throw new Error(mapSupabaseError(error));
+}
+
 export async function resendConfirmation(email: string): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.auth.resend({

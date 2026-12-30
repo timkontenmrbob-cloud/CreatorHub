@@ -55,6 +55,11 @@ export const DEFAULT_CONTENT: SiteContent = {
   ],
   faq: [
     {
+      tanya: "Apa sih Mr.BOB Creator Hub itu?",
+      jawab:
+        "Tempat videomu berubah jadi hadiah! Posting video tentang Mr.BOB di TikTok atau Reels, kumpulkan poin dari views, lalu tukar dengan kelas gratis sampai merchandise. Tanpa minimal followers.",
+    },
+    {
       tanya: "Berapa poin yang saya dapat?",
       jawab: "Setiap 1.000 views = 10 Poin (dibulatkan ke bawah). Contoh: 25.000 views = 250 Poin.",
     },

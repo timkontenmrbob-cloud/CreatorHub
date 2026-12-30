@@ -58,7 +58,11 @@
 .ld .ketik i { width: 8px; height: 8px; border-radius: 50%; background: var(--brandink); animation: ld-titik 1s ease-in-out infinite; }
 .ld .ketik i:nth-child(2) { animation-delay: .15s; }
 .ld .ketik i:nth-child(3) { animation-delay: .3s; }
-.ld .tanya { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* Semua halaman pertanyaan ditumpuk di tempat yang sama, jadi tingginya tetap saat berganti. */
+.ld .tanya { display: grid; }
+.ld .tanya > div { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(50px, 1fr)); gap: 8px; }
+.ld .simpan { visibility: hidden; }
+.ld .lain { align-self: center; min-height: 44px; margin-bottom: -8px; padding: 0 18px; font-weight: 700; font-size: 15px; }
 .ld .tanya button { min-height: 50px; padding: 4px 10px; border-radius: 99px; background: var(--kaca); font-weight: 700; font-size: 15px; line-height: 1.15; transition: transform .3s var(--spring), opacity .2s; }
 .ld .tanya button:active { transform: scale(.96); }
 .ld .tanya button:disabled { opacity: .55; }
@@ -77,6 +81,9 @@
 .ld .hitung { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; }
 .ld .hitung .kartu { padding: 36px; border-radius: 28px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
 .ld .hitung .hasil { background: var(--hero); border-color: transparent; align-items: center; gap: 12px; text-align: center; min-height: 320px; }
+/* Semua nama hadiah ditumpuk, jadi tempatnya selalu setinggi nama terpanjang di lebar layar mana pun. */
+.ld .nama-hadiah { display: grid; align-items: center; width: 100%; }
+.ld .nama-hadiah > * { grid-area: 1 / 1; }
 .ld .angka { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; }
 .ld .angka > div { border-radius: 20px; padding: 18px 8px; text-align: center; font-size: 17px; font-weight: 700; }
 .ld .angka b { display: block; font-size: 38px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -160,7 +167,7 @@
   .ld .panggung { height: 430px; margin: 0 -16px; overflow: hidden; }
   .ld .produk { width: 236px; border-radius: 24px; }
   .ld .produk .isi { padding: 12px 16px 16px; }
-  .ld .produk .nama { font-size: 17px; }
+  .ld .produk .nama { font-size: 17px; min-height: 3.75em; }
   .ld .produk .harga { font-size: 23px; }
   .ld .kendali { justify-content: space-between; }
   .ld summary { font-size: 17px; min-height: 64px; }

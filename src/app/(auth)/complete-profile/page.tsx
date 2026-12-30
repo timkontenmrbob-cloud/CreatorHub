@@ -3,9 +3,10 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/context/auth-context";
-import { isValidIndonesianPhone, isProfileComplete } from "@/lib/supabase/auth";
+import { isValidIndonesianPhone, isProfileComplete, setujuiKetentuan } from "@/lib/supabase/auth";
 import { UserProfile } from "@/lib/types/user";
 import { AuthCard, AuthCardLoading } from "@/components/auth/auth-card";
+import { KetentuanDialog } from "@/components/auth/ketentuan-dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -16,7 +17,10 @@ interface CompleteProfileFormProps {
 
 function CompleteProfileForm({ user }: CompleteProfileFormProps) {
   const router = useRouter();
-  const { completeProfile, logout } = useAuth();
+  const { completeProfile, logout, supabaseUser } = useAuth();
+  // Akun dari Google belum pernah melihat ketentuan.
+  const sudahSetuju = !!supabaseUser?.user_metadata?.terms_accepted_at;
+  const [ketentuan, setKetentuan] = useState(false);
 
   const [fullName, setFullName] = useState(user.displayName || "");
   const [whatsappNumber, setWhatsappNumber] = useState(user.phoneNumber || "");
@@ -26,8 +30,7 @@ function CompleteProfileForm({ user }: CompleteProfileFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const simpan = async (setujuBaru: boolean) => {
     if (isSubmitting) return;
     setFormError(null);
 
@@ -59,8 +62,14 @@ function CompleteProfileForm({ user }: CompleteProfileFormProps) {
       return;
     }
 
+    if (!sudahSetuju && !setujuBaru) {
+      setKetentuan(true);
+      return;
+    }
+
     setIsSubmitting(true);
     try {
+      if (setujuBaru) await setujuiKetentuan();
       // 1. Save profile & 2. Mark completed & 3. Re-fetch from server
       await completeProfile({
         fullName: cleanName,
@@ -76,6 +85,7 @@ function CompleteProfileForm({ user }: CompleteProfileFormProps) {
       const error = err as Error;
       setFormError(error.message || "Belum tersimpan. Coba lagi.");
       setIsSubmitting(false);
+      setKetentuan(false);
     }
   };
 
@@ -90,7 +100,12 @@ function CompleteProfileForm({ user }: CompleteProfileFormProps) {
 
   return (
     <AuthCard title="Lengkapi profilmu">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          simpan(false);
+        }}
+        className="flex flex-col gap-4" noValidate>
         <Input label="Nama lengkap" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" required />
         <Input
           label="Nomor WhatsApp"
@@ -113,6 +128,7 @@ function CompleteProfileForm({ user }: CompleteProfileFormProps) {
       <button type="button" onClick={handleLogout} className="min-h-11 text-sm font-bold text-text-secondary">
         Keluar dari {user.email}
       </button>
+      <KetentuanDialog isOpen={ketentuan} onClose={() => setKetentuan(false)} onSetuju={() => simpan(true)} memproses={isSubmitting} />
     </AuthCard>
   );
 }
@@ -134,7 +150,8 @@ export default function CompleteProfilePage() {
     }
   }, [user, loading, isAdmin, router]);
 
-  if (loading || !user) return <AuthCardLoading />;
+  // Formulir tetap terpasang saat menyimpan, supaya isian dan pesan gagalnya tidak hilang.
+  if (!user) return <AuthCardLoading />;
 
   // Once user is loaded and verified to have incomplete profile
   return <CompleteProfileForm user={user} />;
