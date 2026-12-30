@@ -746,10 +746,6 @@ export function generateQuarterlyPDF(data: QuarterlyAnalyticsData): jsPDF {
   doc.setFontSize(9);
   doc.setTextColor(...COLOR_BRAND);
   doc.text("Super Admin Mr.BOB", margin + sigBoxWidth + 13.5, sigY + 12);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7.5);
-  doc.setTextColor(...COLOR_SECONDARY);
-  doc.text("leadersosmed@gmail.com", margin + sigBoxWidth + 13.5, sigY + 22);
 
   // ==========================================================================
   // FINAL PASS: DRAW FOOTERS WITH DYNAMIC TOTAL PAGES

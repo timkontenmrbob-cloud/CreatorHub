@@ -32,10 +32,9 @@ async function verifyAdmin() {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  const isSuperEmail = user.email === "leadersosmed@gmail.com";
   const hasAdminRole = adminRole && ["admin", "superadmin", "super_admin"].includes(adminRole.role);
 
-  if (!isSuperEmail && !hasAdminRole) {
+  if (!hasAdminRole) {
     return {
       authorized: false,
       status: 403,

@@ -42,3 +42,8 @@
 - Daftar pakai email wajib memasukkan kode dari email sebelum bisa masuk. "Confirm email" di Supabase harus selalu nyala, kalau mati akun langsung aktif tanpa verifikasi.
 - Isi emailnya di `supabase/templates/confirm-signup.html`, dipasang manual di Supabase bagian Emails. Harus memuat `{{ .Token }}`. Jangan tambah keterangan masa berlaku atau peringatan lain.
 - Akun yang belum memasukkan kode dan mencoba masuk langsung dibawa ke halaman kode. Akun Google tidak perlu kode.
+
+# Admin
+
+- Peran admin hanya dibaca dari tabel `admin_roles`. Jangan pernah memberi akses dari alamat email yang ditulis di kode atau trigger.
+- Superadmin tidak bisa diubah dari halaman tim, hanya lewat database.

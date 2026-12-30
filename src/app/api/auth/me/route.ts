@@ -31,8 +31,7 @@ export async function GET() {
     .maybeSingle();
 
   const role =
-    (user.email === "leadersosmed@gmail.com" ||
-      (adminRole && ["admin", "superadmin", "super_admin"].includes(adminRole.role)))
+    adminRole && ["admin", "superadmin", "super_admin"].includes(adminRole.role)
       ? "admin"
       : "creator";
 

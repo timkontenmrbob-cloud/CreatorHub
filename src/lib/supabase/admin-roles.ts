@@ -63,7 +63,7 @@ export async function fetchManagedUsers(
     let role: UserRole = "creator";
     let isSuper = false;
 
-    if (rawRole === "superadmin" || rawRole === "super_admin" || p.email === "leadersosmed@gmail.com") {
+    if (rawRole === "superadmin" || rawRole === "super_admin") {
       role = "super_admin";
       isSuper = true;
     } else if (rawRole === "admin") {

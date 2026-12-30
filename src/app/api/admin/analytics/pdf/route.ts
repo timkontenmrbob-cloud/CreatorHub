@@ -56,7 +56,6 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
 
   const isAdmin =
-    user.email === "leadersosmed@gmail.com" ||
     adminRole?.role === "admin" ||
     adminRole?.role === "superadmin" ||
     adminRole?.role === "super_admin";

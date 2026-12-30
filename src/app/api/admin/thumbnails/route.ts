@@ -21,10 +21,9 @@ export async function POST(req: NextRequest) {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    const isSuperEmail = user.email === "leadersosmed@gmail.com";
     const hasAdminRole = adminRole && ["admin", "superadmin", "super_admin"].includes(adminRole.role);
 
-    if (!isSuperEmail && !hasAdminRole) {
+    if (!hasAdminRole) {
       return NextResponse.json(
         { error: "Forbidden: Hanya admin yang dapat mengelola thumbnail video." },
         { status: 403 }
@@ -104,10 +103,9 @@ export async function DELETE(req: NextRequest) {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    const isSuperEmail = user.email === "leadersosmed@gmail.com";
     const hasAdminRole = adminRole && ["admin", "superadmin", "super_admin"].includes(adminRole.role);
 
-    if (!isSuperEmail && !hasAdminRole) {
+    if (!hasAdminRole) {
       return NextResponse.json(
         { error: "Forbidden: Hanya admin yang dapat mengelola thumbnail video." },
         { status: 403 }

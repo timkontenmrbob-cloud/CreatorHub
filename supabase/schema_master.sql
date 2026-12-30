@@ -14,7 +14,7 @@
 --    c. Membangun seluruh fungsi RPC & trigger (Wallet, Submissions, Leaderboard, Rewards).
 --    d. Mengonfigurasi Storage Bucket ('submission-evidence' & 'video-thumbnails').
 --    e. Mengisi kembali profil user dari auth.users.
---    f. Mengangkat 'leadersosmed@gmail.com' menjadi SUPER ADMIN secara permanen.
+--    f. Mengangkat akun tim konten dan asset menjadi SUPER ADMIN (kalau sudah terdaftar).
 --    g. Menanam (seed) 13 Hadiah Resmi Mr.BOB & 4 Konten Approved Q4 2026.
 -- ==============================================================================
 
@@ -368,7 +368,7 @@ as $$
   );
 $$;
 
--- Auto-create profile and auto-provision Super Admin for leadersosmed@gmail.com
+-- Auto-create profile. Peran admin tidak pernah diberikan otomatis dari alamat email.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -401,19 +401,12 @@ begin
     nullif(trim(regexp_replace(coalesce(new.raw_user_meta_data->>'instagram_username', ''), '^@', '')), ''),
     nullif(trim(coalesce(new.raw_user_meta_data->>'whatsapp_number', new.raw_user_meta_data->>'phone_number', '')), ''),
     nullif(trim(coalesce(new.raw_user_meta_data->>'avatar_url', new.raw_user_meta_data->>'picture', '')), ''),
-    case when new.email = 'leadersosmed@gmail.com' then true else coalesce((new.raw_user_meta_data->>'profile_completed')::boolean, false) end
+    coalesce((new.raw_user_meta_data->>'profile_completed')::boolean, false)
   )
   on conflict (id) do update set
     avatar_url = coalesce(excluded.avatar_url, profiles.avatar_url),
     email = excluded.email,
     updated_at = now();
-
-  -- 2. Permanent Super Admin enforcement for leadersosmed@gmail.com
-  if new.email = 'leadersosmed@gmail.com' then
-    insert into public.admin_roles (user_id, role)
-    values (new.id, 'superadmin')
-    on conflict (user_id) do update set role = 'superadmin';
-  end if;
 
   return new;
 end;
@@ -1413,7 +1406,6 @@ on conflict (id) do update set
 do $$
 declare
   v_user record;
-  v_superadmin_id uuid;
 begin
   -- Backfill profiles for all existing users in auth.users
   for v_user in select * from auth.users loop
@@ -1434,30 +1426,18 @@ begin
       nullif(trim(regexp_replace(coalesce(v_user.raw_user_meta_data->>'instagram_username', ''), '^@', '')), ''),
       nullif(trim(coalesce(v_user.raw_user_meta_data->>'whatsapp_number', v_user.raw_user_meta_data->>'phone_number', '')), ''),
       nullif(trim(coalesce(v_user.raw_user_meta_data->>'avatar_url', v_user.raw_user_meta_data->>'picture', '')), ''),
-      case when v_user.email = 'leadersosmed@gmail.com' then true else coalesce((v_user.raw_user_meta_data->>'profile_completed')::boolean, false) end
+      coalesce((v_user.raw_user_meta_data->>'profile_completed')::boolean, false)
     )
     on conflict (id) do update set
       avatar_url = coalesce(excluded.avatar_url, profiles.avatar_url),
       email = excluded.email;
   end loop;
 
-  -- Ensure leadersosmed@gmail.com is granted SUPER ADMIN
-  select id into v_superadmin_id from auth.users where email = 'leadersosmed@gmail.com';
-
-  if v_superadmin_id is not null then
-    insert into public.admin_roles (user_id, role)
-    values (v_superadmin_id, 'superadmin')
-    on conflict (user_id) do update set role = 'superadmin';
-
-    update public.profiles
-    set full_name = 'Leader Sosmed',
-        profile_completed = true
-    where id = v_superadmin_id;
-
-    raise notice '✅ Super Admin successfully provisioned for leadersosmed@gmail.com (UID: %)', v_superadmin_id;
-  else
-    raise notice 'ℹ️ leadersosmed@gmail.com is not yet registered in auth.users. The trigger will grant Super Admin upon Google Sign-In.';
-  end if;
+  -- Admin utama, hanya untuk akun yang sudah terdaftar saat skrip ini dijalankan.
+  insert into public.admin_roles (user_id, role)
+  select id, 'superadmin' from auth.users
+  where email in ('timkontenmrbob@gmail.com', 'assetmrbob@gmail.com')
+  on conflict (user_id) do update set role = 'superadmin';
 end $$;
 
 -- ------------------------------------------------------------------------------

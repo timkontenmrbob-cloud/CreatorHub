@@ -45,7 +45,6 @@ export async function GET() {
     .maybeSingle();
 
   const isSuper =
-    user.email === "leadersosmed@gmail.com" ||
     callerRole?.role === "superadmin" ||
     callerRole?.role === "super_admin";
 
@@ -73,7 +72,7 @@ export async function GET() {
     let role = "creator";
     let isSuperAdmin = false;
 
-    if (rawRole === "superadmin" || rawRole === "super_admin" || p.email === "leadersosmed@gmail.com") {
+    if (rawRole === "superadmin" || rawRole === "super_admin") {
       role = "super_admin";
       isSuperAdmin = true;
     } else if (rawRole === "admin") {
@@ -156,7 +155,6 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
 
   const isSuper =
-    user.email === "leadersosmed@gmail.com" ||
     callerRole?.role === "superadmin" ||
     callerRole?.role === "super_admin";
 
@@ -190,9 +188,15 @@ export async function POST(request: NextRequest) {
   }
 
   // Self-protection & Super Admin protection
-  if (targetProfile.email === "leadersosmed@gmail.com") {
+  const { data: targetRole } = await adminClient
+    .from("admin_roles")
+    .select("role")
+    .eq("user_id", targetUserId)
+    .maybeSingle();
+
+  if (targetRole?.role === "superadmin" || targetRole?.role === "super_admin") {
     return NextResponse.json(
-      { error: "Akun Super Admin utama terlindungi dan hak aksesnya tidak dapat diubah atau dicabut." },
+      { error: "Akses admin utama tidak bisa diubah dari halaman ini." },
       { status: 400 }
     );
   }
