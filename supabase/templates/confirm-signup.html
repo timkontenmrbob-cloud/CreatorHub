@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
-<title>Konfirmasi email</title>
+<title>Kode verifikasi</title>
 </head>
 <body style="margin:0;padding:0;background:#F6F5F8;-webkit-text-size-adjust:100%;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Aktifkan akunmu untuk mulai kirim video dan kumpulkan poin.</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Masukkan kode ini untuk menyelesaikan pendaftaran.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F6F5F8;">
   <tr>
     <td align="center" style="padding:32px 16px;">
@@ -22,15 +22,9 @@
         </tr>
         <tr>
           <td align="center" style="background:#FFFFFF;border:1px solid #E9E7EE;border-radius:28px;padding:36px 28px;font-family:Outfit,Arial,Helvetica,sans-serif;">
-            <h1 style="margin:0 0 12px;font-size:25px;line-height:1.25;font-weight:800;color:#1F1D2B;">Konfirmasi email kamu</h1>
-            <p style="margin:0 0 26px;font-size:16px;line-height:1.55;color:#5E5B6B;">Email ini dipakai untuk mendaftar di Mr.BOB Creator Hub. Aktifkan akunmu untuk mulai kirim video dan kumpulkan poin.</p>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-              <tr>
-                <td align="center" style="border-radius:99px;background:#D81114;">
-                  <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email" target="_blank" style="display:block;padding:16px 24px;font-family:Outfit,Arial,Helvetica,sans-serif;font-size:17px;font-weight:bold;color:#FFFFFF;text-decoration:none;border-radius:99px;">Aktifkan akun</a>
-                </td>
-              </tr>
-            </table>
+            <h1 style="margin:0 0 12px;font-size:25px;line-height:1.25;font-weight:800;color:#1F1D2B;">Kode verifikasi kamu</h1>
+            <p style="margin:0 0 24px;font-size:16px;line-height:1.55;color:#5E5B6B;">Email ini dipakai untuk mendaftar di Mr.BOB Creator Hub. Masukkan kode ini di halaman pendaftaran.</p>
+            <div style="border-radius:20px;background:#FBE9E7;padding:20px 12px;font-size:34px;line-height:1.2;font-weight:800;letter-spacing:6px;color:#1F1D2B;">{{ .Token }}</div>
             <p style="margin:24px 0 0;font-size:14px;line-height:1.55;color:#5E5B6B;">Bukan kamu yang mendaftar? Abaikan email ini, akunnya tidak akan aktif.</p>
           </td>
         </tr>

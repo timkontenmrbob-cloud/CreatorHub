@@ -57,7 +57,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     {
       tanya: "Apa sih Mr.BOB Creator Hub itu?",
       jawab:
-        "Tempat videomu berubah jadi hadiah! Posting video tentang Mr.BOB di TikTok atau Reels, kumpulkan poin dari views, lalu tukar dengan kelas gratis sampai merchandise. Tanpa minimal followers.",
+        "Tempat videomu berubah jadi hadiah! Posting video tentang Mr.BOB di TikTok atau Reels, kumpulkan poin dari views, lalu tukar dengan berbagai hadiah hingga kesempatan belajar gratis di Mr.BOB Kampung Inggris. Terbuka untuk siapa saja tanpa minimal followers.",
     },
     {
       tanya: "Berapa poin yang saya dapat?",

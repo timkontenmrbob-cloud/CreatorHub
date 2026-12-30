@@ -36,3 +36,9 @@
 
 - Isinya di `src/lib/ketentuan.ts`. Setiap isinya berubah, ganti `VERSI_KETENTUAN`.
 - Pop up muncul saat menekan Daftar. Akun baru lewat Google menyetujuinya saat melengkapi profil. Waktu dan versinya disimpan di `user_metadata` (`terms_accepted_at`, `terms_version`).
+
+# Verifikasi email
+
+- Daftar pakai email wajib memasukkan kode dari email sebelum bisa masuk. "Confirm email" di Supabase harus selalu nyala, kalau mati akun langsung aktif tanpa verifikasi.
+- Isi emailnya di `supabase/templates/confirm-signup.html`, dipasang manual di Supabase bagian Emails. Harus memuat `{{ .Token }}`. Jangan tambah keterangan masa berlaku atau peringatan lain.
+- Akun yang belum memasukkan kode dan mencoba masuk langsung dibawa ke halaman kode. Akun Google tidak perlu kode.

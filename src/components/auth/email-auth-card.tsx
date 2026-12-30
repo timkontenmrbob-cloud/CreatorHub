@@ -10,10 +10,12 @@ import { KetentuanDialog } from "@/components/auth/ketentuan-dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
+  EMAIL_BELUM_VERIFIKASI,
   isProfileComplete,
   isSafeLocalRedirect,
   resendConfirmation,
   resetPassword,
+  verifikasiKode,
 } from "@/lib/supabase/auth";
 import { Notice } from "@/components/ui/notice";
 import { Eye, EyeOff } from "lucide-react";
@@ -45,6 +47,7 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [kode, setKode] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [resent, setResent] = useState(false);
   const [ketentuan, setKetentuan] = useState(false);
@@ -107,10 +110,36 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
         setCooldown(60);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Terjadi kesalahan. Coba lagi.");
+      const pesan = err instanceof Error ? err.message : "Terjadi kesalahan. Coba lagi.";
+      if (mode === "login" && pesan === EMAIL_BELUM_VERIFIKASI) {
+        // Pendaftarannya belum selesai, jadi dilanjutkan dengan kode baru.
+        setSentTo(email.trim());
+        setCooldown(60);
+        await resendConfirmation(email).catch((e: Error) => setError(e.message));
+      } else {
+        setError(pesan);
+      }
     } finally {
       setSubmitting(false);
       setKetentuan(false);
+    }
+  };
+
+  const handleKode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sentTo) return;
+    setError(null);
+    setResent(false);
+    if (kode.length < 6) {
+      setError("Isi kode dari email dulu.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await verifikasiKode(sentTo, kode);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Terjadi kesalahan. Coba lagi.");
+      setSubmitting(false);
     }
   };
 
@@ -127,6 +156,45 @@ export function EmailAuthCard({ mode }: { mode: Mode }) {
       setError(err instanceof Error ? err.message : "Gagal mengirim ulang.");
     }
   };
+
+  if (sentTo && mode !== "forgot") {
+    return (
+      <AuthCard title="Masukkan kode dari email">
+        <p className="text-center font-bold break-words">{sentTo}</p>
+        <form onSubmit={handleKode} className="flex flex-col gap-4" noValidate>
+          <Input
+            aria-label="Kode verifikasi"
+            value={kode}
+            onChange={(e) => setKode(e.target.value.replace(/\D/g, "").slice(0, 10))}
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            className="!h-16 text-center !text-3xl !font-extrabold tracking-[.2em]"
+            autoFocus
+          />
+          {displayError && <Notice type="error">{displayError}</Notice>}
+          {resent && !displayError && <Notice type="success">Kode baru sudah dikirim.</Notice>}
+          <Button type="submit" size="lg" isLoading={submitting} className="rounded-full">
+            Verifikasi
+          </Button>
+        </form>
+        <button type="button" onClick={handleResend} disabled={cooldown > 0} className={`${TOMBOL_KEDUA} disabled:opacity-50 tabular-nums`}>
+          {cooldown > 0 ? `Kirim ulang (${cooldown})` : "Kirim ulang"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSentTo(null);
+            setKode("");
+            setError(null);
+            setResent(false);
+          }}
+          className="min-h-11 text-sm font-bold text-text-secondary"
+        >
+          Ganti email
+        </button>
+      </AuthCard>
+    );
+  }
 
   if (sentTo) {
     return (

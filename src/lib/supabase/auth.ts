@@ -12,6 +12,8 @@ export interface RegisterInput {
   phoneNumber?: string;
 }
 
+export const EMAIL_BELUM_VERIFIKASI = "Email belum diverifikasi.";
+
 /**
  * Maps Supabase error messages to friendly Indonesian text
  */
@@ -19,7 +21,16 @@ export function mapSupabaseError(error: Error | { message?: string; status?: num
   const msg = error.message || "";
 
   if (msg.includes("Email not confirmed")) {
-    return "Email belum dikonfirmasi. Cek inbox kamu.";
+    return EMAIL_BELUM_VERIFIKASI;
+  }
+  if (msg.includes("Token has expired or is invalid")) {
+    return "Kode salah atau sudah kedaluwarsa. Cek lagi atau kirim ulang.";
+  }
+  if (msg.includes("For security purposes")) {
+    return "Tunggu satu menit, lalu kirim ulang.";
+  }
+  if (msg.includes("Error sending")) {
+    return "Email kode belum terkirim. Coba lagi sebentar lagi.";
   }
   if (msg.includes("Invalid login credentials")) {
     return "Email atau kata sandi salah.";
@@ -78,6 +89,11 @@ export async function registerCreator(input: RegisterInput): Promise<{
 
   if (authError || !authData.user) {
     throw new Error(mapSupabaseError(authError || new Error("Pendaftaran gagal.")));
+  }
+
+  // Untuk email yang sudah punya akun, Supabase membalas akun kosong tanpa pesan gagal dan tanpa mengirim kode.
+  if (!authData.session && authData.user.identities?.length === 0) {
+    throw new Error(mapSupabaseError(new Error("User already registered")));
   }
 
   const userId = authData.user.id;
@@ -151,13 +167,19 @@ export async function signInWithGoogleToken(token: string, nonce: string): Promi
   }
 }
 
-/** Resend the sign-up confirmation email. */
 /** Untuk akun baru lewat Google, yang tidak melewati formulir daftar. */
 export async function setujuiKetentuan(): Promise<void> {
   const { error } = await createClient().auth.updateUser({ data: catatanSetuju() });
   if (error) throw new Error(mapSupabaseError(error));
 }
 
+/** Kode dari email pendaftaran. Kalau benar, kreator langsung masuk. */
+export async function verifikasiKode(email: string, kode: string): Promise<void> {
+  const { error } = await createClient().auth.verifyOtp({ email: email.trim(), token: kode, type: "email" });
+  if (error) throw new Error(mapSupabaseError(error));
+}
+
+/** Kirim ulang kode pendaftaran. */
 export async function resendConfirmation(email: string): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.auth.resend({
